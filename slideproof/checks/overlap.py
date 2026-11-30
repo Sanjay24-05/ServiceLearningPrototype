@@ -6,7 +6,8 @@ from __future__ import annotations
 from itertools import combinations
 
 from slideproof.checks.content import content_box
-from slideproof.findings import Finding
+from slideproof.findings import Finding, Fix
+from slideproof.fixes.placement import find_placement
 
 _TEXT_KINDS = ("title", "body", "textbox", "shape")
 _MIN_COVER = 0.05
@@ -83,6 +84,30 @@ def is_opaque(e) -> bool:
     return e.kind == "picture" or bool(e.filled)
 
 
+def f6_fix(deck, s, upper, render=None) -> Fix | None:
+    """F6: move (and if needed shrink) the covering picture or filled shape to free space.
+    None when it may not move or there is no room."""
+    movable = (upper.kind == "picture" or (upper.kind == "shape" and upper.filled)) and not _has_text(upper)
+    if not movable or not upper.fixable or upper.group_id is not None or upper.rotation % 360:
+        return None
+    slide = deck.slide_rect
+    if _is_background(upper, s, slide):
+        return None
+    obstacles = []
+    for e in s.elements:
+        if e.id == upper.id or _is_background(e, s, slide):
+            continue
+        cb = content_box(e, render.linked.get(e.id) if render and render.status == "ok" else None)
+        clipped = cb[0].intersect(slide) if cb else None
+        if clipped is not None:
+            obstacles.append(clipped)
+    found = find_placement(upper.frame, obstacles, slide)
+    if found is None:
+        return None
+    frame, scale = found
+    return Fix("F6", "confirm", upper.id, {"frame": frame.as_list(), "scale": scale})
+
+
 def check_overlap(deck, render=None) -> list[Finding]:
     out: list[Finding] = []
     for s, lower, upper in overlap_pairs(deck):
@@ -92,7 +117,8 @@ def check_overlap(deck, render=None) -> list[Finding]:
         if finding:
             cov, conf, lower_is_text = finding
             out.append(Finding("C2", s.index, s.slide_id, (upper.id, lower.id), "visible",
-                               conf, cov, {"coverage": cov, "lower_is_text": lower_is_text}))
+                               conf, cov, {"coverage": cov, "lower_is_text": lower_is_text},
+                               f6_fix(deck, s, upper, render)))
     return out
 
 

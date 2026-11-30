@@ -30,9 +30,9 @@ def _apply_sizes(prs, slide_id, shape_id, f):
     set_paragraph_sizes(prs, slide_id, shape_id, f.params["sizes"])
 
 
-# One handler per fix kind; add F6 here.
+# One handler per fix kind.
 _HANDLERS = {"F1": _apply_frame, "F2": _apply_frame, "F3": _apply_frame,
-             "F4": _apply_delete, "F5": _apply_font, "F7": _apply_sizes}
+             "F4": _apply_delete, "F5": _apply_font, "F6": _apply_frame, "F7": _apply_sizes}
 _SUPPORTED = tuple(_HANDLERS)
 _ID = re.compile(r"^s(\d+)-sh(\d+)$")
 

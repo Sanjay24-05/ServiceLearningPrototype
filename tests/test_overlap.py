@@ -39,7 +39,7 @@ def test_picture_over_text_flagged(tmp_path):
     f = fs[0]
     assert f.check_id == "C2" and f.severity == "visible" and f.confidence == "likely"
     assert f.measurements["coverage"] >= 0.3 and f.measurements["lower_is_text"] is True
-    assert f.fix is None
+    assert f.fix is not None and f.fix.kind == "F6" and f.fix.element_id == f.element_ids[0]
 
 
 def test_picture_beside_short_text_not_flagged(tmp_path):

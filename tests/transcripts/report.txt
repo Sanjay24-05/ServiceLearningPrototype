@@ -19,7 +19,8 @@ checkbox checked: Move it back onto the slide. Safe fix.
 disclosure collapsed: Layout of slide 2
 heading level 3: Slide 3, "Results": picture "Bar chart of harvest results" covers about a quarter of text box "Tomatoes: 120 kg, our best harvest…"
 text: Picture "Bar chart of harvest results", in the centre, sits on top of about a quarter of text box "Tomatoes: 120 kg, our best harvest…", in the middle left. Your audience may not be able to read the covered text. Confidence: likely.
-text: No automatic fix for this one.
+text: Fix for this problem
+checkbox not checked: Move the picture "Bar chart of harvest results" so it no longer covers anything. Check the result.
 disclosure collapsed: Layout of slide 3
 heading level 3: Slide 5, "Budget": the title sits noticeably lower than on the other 6 slides
 text: The title on this slide sits noticeably lower than on the other 6 slides, so it will seem to jump when the slides change. Confidence: definite.

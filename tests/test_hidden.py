@@ -35,7 +35,7 @@ def test_text_fully_under_picture_is_hidden(tiny_deck):
     f = fs[0]
     assert f.check_id == "C11" and f.severity == "visible" and f.confidence == "likely"
     assert f.element_ids == (ids["photo"], ids["notes"])
-    assert f.measurements["coverage"] >= 0.95 and f.fix is None
+    assert f.measurements["coverage"] >= 0.95 and f.fix.kind == "F6"
     assert check_overlap(d, None) == []
 
 
