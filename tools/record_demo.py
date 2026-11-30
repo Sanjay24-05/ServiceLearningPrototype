@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT))
 from tools.nvda_log import spoken  # noqa: E402
 
 MAX_CAPTION = 560
-STEPS = 12
+STEPS = 13
 AI_STEP = "The AI part: choose the school-logo deck"
 NO_SPEECH = "NVDA said nothing. Is it running and logging to this file? Nothing was saved."
 NOISE = {"Loading page", "Loading complete", "main landmark"}
@@ -160,6 +160,13 @@ def _record(base: str, log: Path, out: Path, replay: list[list[str]] | None) -> 
              lambda: pg.get_by_role("button", name="Try the demo presentation").focus(), 2.5)
         step("Enter: checking, then the report", lambda: press_and_wait("Enter", "**/report"), 35)
         step("Tab: first finding and its fix", tab, 5)
+
+        def tick_chart_fix():
+            box = pg.locator('input[type=checkbox][value^="F6:"]').first
+            box.focus()
+            pg.keyboard.press("Space")
+
+        step("Slide 3: tick the fix that moves the chart (Space)", tick_chart_fix, 5)
         step("Focus: Create corrected copy",
              lambda: pg.get_by_role("button", name="Create corrected copy").focus(), 2.5)
         step("Enter: fixing, re-checking, result", lambda: press_and_wait("Enter", "**/result"), 18)

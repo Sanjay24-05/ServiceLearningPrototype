@@ -88,7 +88,7 @@ def test_replay_needs_all_saved_steps(tmp_path):
             saved.write_text(text)
         r = subprocess.run([sys.executable, str(ROOT / "tools" / "record_demo.py"), "--replay",
                             str(saved), str(tmp_path / "o.webm")], capture_output=True, text=True, cwd=ROOT)
-        assert r.returncode == 2 and "expected the 12 saved steps" in r.stdout
+        assert r.returncode == 2 and "expected the 13 saved steps" in r.stdout
         assert "Traceback" not in r.stderr
 
 
