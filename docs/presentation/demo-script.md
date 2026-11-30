@@ -49,11 +49,12 @@ Say: "Slide Proof is for blind people who make their own slides. Today they'd as
 | Let the report load | "8 slides checked. 8 visible problems on 6 slides, 2 minor." |
 | Press Ctrl to stop it, then Tab | "Slide 4, "Our team": picture "Team photo" is stretched wider than its natural shape… Safe fix, check box, checked" |
 | Press H a few times | The next findings |
-| Press 2 until you hear "Apply fixes", Tab once to "Create corrected copy", press Enter. About 10 seconds | "4 fixes applied. 4 problems resolved. 0 new problems among the problems this version checks." |
+| Press H until you hear "Slide 3, "Results"…", Tab to its fix checkbox, which announces "Move the picture … Check the result., check box, not checked", then press Space | The box is now checked |
+| Press 2 until you hear "Apply fixes", Tab once to "Create corrected copy", press Enter. About 10 seconds | "4 fixes applied. 4 problems resolved. 0 new problems among the problems this version checks." (to be confirmed in the NVDA pass, since the counts change with the slide 3 fix) |
 
 Say while it works: "It's fixing a copy and then checking that copy again. If a fix doesn't work, or causes a new visible problem for that object, it's undone. Any other new visible problem is counted in the result."
 
-Say: "It found ten problems and fixed four. The covered bullets on slide 3 are reported but not fixed yet; that fix is next."
+Say: "It found ten problems and fixed four. On slide 3 the chart was covering the bullets, and the fix moved it below them."
 
 If it fails: play `backup-demo.webm`.
 
@@ -83,14 +84,14 @@ Say: "We used 120 synthetic decks, in five rounds. Each round tested on decks he
 
 ### 9:00 What comes next (talk slide 6)
 
-Say: "Next are the remaining fixes, JAWS, and testing with blind users. Can you introduce us to blind students or staff who make slides?"
+Say: "Next are testing with blind users, teaching NVDA and Slide Proof together, Kannada, Malayalam and Tamil, and Word and Excel. Can you introduce us to blind students or staff who make slides?"
 
 If the talk deck fails at any point: read the "Say" lines; they carry the whole talk.
 
 ## Shorter or longer
 
 - **7 minutes:** skip pressing H, skip "Show the changed slides" (show `before-after.png` for 20 seconds), and make "Who it's for" one sentence.
-- **15 minutes:** add the "How Slide Proof works" page, open one "Layout of slide 4", and leave 4 minutes for questions.
+- **15 minutes:** add the "How Slide Proof works" page, open one "Layout of slide 4", add one "Mark as intentional" moment (on the logo deck, press Tab to a finding's "Mark as intentional" button and press Enter; it is kept for this run only), and leave 4 minutes for questions.
 
 ## Recording NVDA's voice yourself (optional)
 
@@ -112,4 +113,6 @@ NVDA may read the Snipping Tool window itself, so wait for it to finish before s
 - **Is it the same as PowerPoint's rendering?** No. LibreOffice draws the slides, so fonts and line breaks can differ. Findings that depend on this say "likely".
 - **Doesn't NVDA already report overlaps?** In PowerPoint, yes: select a shape and it gives distances to other shapes and the slide edge. That's one shape at a time, in points. Slide Proof checks every slide at once, reports what the audience would see, and can fix some of it.
 - **What isn't checked?** Among other things, text inside charts and diagrams, text overflowing upward, and see-through overlays (treated as solid).
+- **Why not JAWS?** JAWS is paid software and NVDA is free, so we target NVDA. The HTML is standard, so JAWS should work, but it is untested.
+- **What about Word and Excel?** The same idea could apply there, and it is where this could go next, but those need their own research.
 - **Has a blind person used it?** No. We ran it with NVDA, partly by script. That's why we're asking for introductions.
