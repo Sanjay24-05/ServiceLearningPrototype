@@ -11,6 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from slideproof import intent
 from slideproof.analysis import analyse
+from slideproof.prioritise import prioritise
 from slideproof.demo_deck import build_demo_deck
 from slideproof.describe import describe
 from slideproof.describe.layout_map import slide_map
@@ -54,13 +55,16 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         deck = run.analysis.deck
         out = []
         for f in findings:
-            d = describe(f, deck, intentional)
+            user = f.id in run.marked
+            d = describe(f, deck, intentional, user)
             t = deck.slides[f.slide_index - 1].title_text
             title = (f'Slide {f.slide_index}, "{t}": {d.headline}' if t
                      else f"Slide {f.slide_index}: {d.headline}")
             out.append({"f": f, "d": d, "title": title,
                         "layout": slide_map(deck.slides[f.slide_index - 1], deck),
-                        "preticked": not intentional})
+                        "preticked": not intentional,
+                        "marked": user,
+                        "markable": not intentional and "grouped" not in f.measurements})
         return out
 
     def change_logs(run: Run, ex) -> dict[int, list[str]]:
@@ -153,7 +157,9 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         if run.analysis is None:
             return RedirectResponse(f"/runs/{run_id}/progress",
                                     status_code=303)
-        rep = run.analysis.report
+        an = run.analysis
+        rep = prioritise(an.findings, len(an.deck.slides), intent.threshold(),
+                         frozenset(run.marked))
         return page(request, "report.html", run=run, rep=rep,
                     note=run.analysis.skipped_note,
                     intent_note=run.analysis.intent_note,
@@ -162,6 +168,27 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
                     visible=items(run, rep.visible),
                     minor=items(run, rep.minor),
                     intentional=items(run, rep.intentional, True))
+
+    def _mark(run_id: str, finding_id: str, request: Request, on: bool):
+        run = find(run_id)
+        if run is None:
+            return error(request, EXPIRED, 404)
+        if run.analysis is None:
+            return RedirectResponse(f"/runs/{run_id}/progress", status_code=303)
+        if store.snapshot(run)["state"] == "working":
+            return RedirectResponse(f"/runs/{run.id}/progress", status_code=303)
+        if finding_id not in {f.id for f in run.analysis.findings}:
+            return error(request, "This problem is not in the report.", 404)
+        (run.marked.add if on else run.marked.discard)(finding_id)
+        return RedirectResponse(f"/runs/{run.id}/report#{finding_id}", status_code=303)
+
+    @app.post("/runs/{run_id}/mark/{finding_id}")
+    def mark(request: Request, run_id: str, finding_id: str):
+        return _mark(run_id, finding_id, request, True)
+
+    @app.post("/runs/{run_id}/unmark/{finding_id}")
+    def unmark(request: Request, run_id: str, finding_id: str):
+        return _mark(run_id, finding_id, request, False)
 
     @app.post("/runs/{run_id}/export")
     async def export(request: Request, run_id: str,
@@ -174,11 +201,12 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         if store.snapshot(run)["state"] == "working":
             return RedirectResponse(f"/runs/{run.id}/progress",
                                     status_code=303)
-        if not fix:
-            return page(request, "result.html", run=run, none_selected=True)
         original = run.analysis
-        by_id = {f.fix.fix_id: f.fix for f in original.findings if f.fix}
+        by_id = {f.fix.fix_id: f.fix for f in original.findings
+                 if f.fix and f.id not in run.marked}
         selected = [by_id[i] for i in dict.fromkeys(fix) if i in by_id]
+        if not selected:
+            return page(request, "result.html", run=run, none_selected=True)
         out = run.dir / "output" / f"{Path(run.filename).stem} (checked).pptx"
 
         def job(progress):

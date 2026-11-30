@@ -89,7 +89,8 @@ def _change_log(f: Finding, label: str, el) -> str | None:
     return None
 
 
-def describe(finding: Finding, deck, intentional: bool = False) -> Description:
+def describe(finding: Finding, deck, intentional: bool = False,
+             marked: bool = False) -> Description:
     f = finding
     n = f.slide_index
     grouped = "grouped" in f.measurements
@@ -109,7 +110,9 @@ def describe(finding: Finding, deck, intentional: bool = False) -> Description:
     else:
         headline, full = FALLBACK[0], FALLBACK[1].format(conf=f.confidence)
 
-    if grouped and intentional:
+    if marked:
+        full = f"{full} You marked this as intentional."
+    elif grouped and intentional:
         full = f"{full} {INTENT_GROUPED}"
     elif intentional and "intent_p" in f.measurements:
         full = f"{full} {intent_sentence(f.measurements)}"

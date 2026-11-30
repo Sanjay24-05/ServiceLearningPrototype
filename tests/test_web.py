@@ -40,7 +40,7 @@ def test_full_flow_demo_deck(client, demo_deck):
     assert r.status_code == 303
     wait_done(client, run_id)
     res = client.get(f"/runs/{run_id}/result").text
-    assert "5 fixes applied. 5 problems resolved. 0 new problems among the problems this version checks." in res
+    assert "6 fixes applied. 6 problems resolved. 0 new problems among the problems this version checks." in res
     d = client.get(f"/runs/{run_id}/download")
     assert d.status_code == 200
     assert ("filename*=utf-8''demo%20%28checked%29.pptx"
@@ -384,3 +384,59 @@ def test_startup_note_names_the_skipped_checks(monkeypatch, tmp_path):
     (note,) = [p for p in runs.startup_check() if p.startswith("LibreOffice")]
     assert note == ("LibreOffice was not found. Text overflow, contrast and text size checks "
                     "will be skipped. Install LibreOffice 7.6 or later, or set SOFFICE_PATH.")
+
+
+def _first_mark_target(rep):
+    return re.search(r'formaction="/runs/[^/]+/mark/([^"]+)"', rep).group(1)
+
+
+def test_mark_moves_finding_and_unmark_restores(client, demo_deck):
+    run_id = upload(client, "demo.pptx", demo_deck[0].read_bytes())
+    wait_done(client, run_id)
+    rep = client.get(f"/runs/{run_id}/report").text
+    assert "probably intentional" not in rep
+    assert ('<button formaction="/runs/%s/mark/' % run_id) in rep
+    fid = _first_mark_target(rep)
+    r = client.post(f"/runs/{run_id}/mark/{fid}", follow_redirects=False)
+    assert r.status_code == 303
+    assert r.headers["location"] == f"/runs/{run_id}/report#{fid}"
+    again = client.post(f"/runs/{run_id}/mark/{fid}", follow_redirects=False)
+    assert again.status_code == 303
+    rep2 = client.get(f"/runs/{run_id}/report").text
+    assert "1 probably intentional" in rep2
+    assert "You marked this as intentional." in rep2
+    assert f'formaction="/runs/{run_id}/unmark/{fid}"' in rep2
+    assert "Move back to the main list" in rep2
+    assert f'formaction="/runs/{run_id}/mark/{fid}"' not in rep2
+    sec = rep2[rep2.index(f'aria-labelledby="{fid}"'):]
+    sec = sec[:sec.index("</section>")]
+    assert not re.search(r'type="checkbox"[^>]*\schecked', sec)
+    assert f'<h3 id="{fid}" tabindex="-1">' in rep2
+    client.post(f"/runs/{run_id}/unmark/{fid}", follow_redirects=False)
+    rep3 = client.get(f"/runs/{run_id}/report").text
+    assert "probably intentional" not in rep3
+    assert f'formaction="/runs/{run_id}/mark/{fid}"' in rep3
+
+
+def test_mark_unknown_ids_404(client, demo_deck):
+    assert client.post("/runs/nope/mark/x", follow_redirects=False).status_code == 404
+    run_id = upload(client, "demo.pptx", demo_deck[0].read_bytes())
+    wait_done(client, run_id)
+    assert client.post(f"/runs/{run_id}/mark/nope", follow_redirects=False).status_code == 404
+    assert client.post(f"/runs/{run_id}/unmark/nope", follow_redirects=False).status_code == 404
+
+
+def test_export_ignores_fix_of_marked_finding(client, demo_deck):
+    run_id = upload(client, "demo.pptx", demo_deck[0].read_bytes())
+    wait_done(client, run_id)
+    rep = client.get(f"/runs/{run_id}/report").text
+    fid = None
+    for m in re.finditer(r'<section aria-labelledby="([^"]+)">(.*?)</section>', rep, re.S):
+        fx = re.search(r'name="fix" value="(F\d:[^"]+)"', m.group(2))
+        if fx and "/mark/" in m.group(2):
+            fid, fix = m.group(1), fx.group(1)
+            break
+    assert fid
+    client.post(f"/runs/{run_id}/mark/{fid}", follow_redirects=False)
+    r = client.post(f"/runs/{run_id}/export", data={"fix": [fix]})
+    assert r.status_code == 200 and "No fixes were selected" in r.text

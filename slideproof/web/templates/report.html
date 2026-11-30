@@ -5,7 +5,7 @@
 {% macro finding_list(items) %}
 {% for it in items %}
 <section aria-labelledby="{{ it.f.id }}">
-<h3 id="{{ it.f.id }}">{{ it.title }}</h3>
+<h3 id="{{ it.f.id }}" tabindex="-1">{{ it.title }}</h3>
 <p>{{ it.d.full }}</p>
 {% if it.f.fix %}
 <fieldset><legend>Fix for this problem</legend>
@@ -14,6 +14,11 @@
 </fieldset>
 {% else %}
 <p>No automatic fix for this one.</p>
+{% endif %}
+{% if it.marked %}
+<button formaction="/runs/{{ run.id }}/unmark/{{ it.f.id }}" formmethod="post">Move back to the main list</button>
+{% elif it.markable %}
+<button formaction="/runs/{{ run.id }}/mark/{{ it.f.id }}" formmethod="post">Mark as intentional</button>
 {% endif %}
 <details><summary>Layout of slide {{ it.f.slide_index }}</summary>
 <ol>
@@ -27,7 +32,8 @@
 {% block content %}
 <h1 tabindex="-1" id="top">Report for {{ run.filename }}</h1>
 <script>
-document.getElementById("top").focus();
+var t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+(t || document.getElementById("top")).focus();
 </script>
 {% set tail = ", " ~ k ~ " probably intentional" if k else "" %}
 {% if v == 0 and m == 0 and k == 0 %}

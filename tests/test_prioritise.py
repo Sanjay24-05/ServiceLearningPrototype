@@ -40,3 +40,11 @@ def test_group_confidence_is_likely_if_any_member_is(make_finding, confs, expect
           for i, c in enumerate(confs)]
     (g,) = prioritise(fs, slides_checked=2).visible
     assert g.confidence == expected
+
+
+def test_marked_finding_moves_to_intentional(make_finding):
+    a = make_finding("C1", 1, "a", "visible", 0.5)
+    b = make_finding("C1", 2, "b", "minor", 0.5)
+    r = prioritise([a, b], 2, None, frozenset({a.id}))
+    assert r.visible == [] and r.slides_with_visible == 0
+    assert r.intentional == [a] and r.minor == [b]
