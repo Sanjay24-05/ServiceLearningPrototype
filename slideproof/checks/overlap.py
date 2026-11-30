@@ -13,6 +13,7 @@ from slideproof.units import Rect
 
 _TEXT_KINDS = ("title", "body", "textbox", "shape")
 _MIN_COVER = 0.05
+_VISIBLE_COVER = 0.15  # template check 2026-11-30: a smaller cover is a minor note
 HIDDEN_COVER = 0.95
 
 
@@ -132,8 +133,8 @@ def check_overlap(deck, render=None) -> list[Finding]:
         finding = _pair(lower, upper, render)
         if finding:
             cov, conf, lower_is_text = finding
-            out.append(Finding("C2", s.index, s.slide_id, (upper.id, lower.id), "visible",
-                               conf, cov, {"coverage": cov, "lower_is_text": lower_is_text},
+            out.append(Finding("C2", s.index, s.slide_id, (upper.id, lower.id),
+                               "visible" if cov >= _VISIBLE_COVER else "minor", conf, cov, {"coverage": cov, "lower_is_text": lower_is_text},
                                f6_fix(deck, s, upper, render)))
     return out
 

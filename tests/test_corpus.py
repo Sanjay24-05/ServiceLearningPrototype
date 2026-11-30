@@ -126,7 +126,7 @@ def template_decks(tmp_path_factory):
 # Slide numbers with low contrast (Blue_Curve, Focus, Lights, Midnightblue, Sunset) are minor:
 # C7 reports footer, date and slide-number placeholders as minor, which this guard allows.
 KNOWN_LOW_CONTRAST = {
-    "Candy": {(2, "2"), (6, "2"), (10, "3")},       # white on #60C4E4 2.0:1; purple on amber 2.9:1
+    "Candy": {(2, "2")},       # white on #60C4E4 2.0:1 (purple on amber 2.9:1 is minor since 2026-11-30)
     "Growing_Liberty": {(2, "01"), (2, "02"), (2, "03"), (2, "04"),   # #62CF51 on white, 1.9:1
                         (4, "1"), (4, "2"), (4, "3"), (4, "4")},      # white on #41AEEB, 2.4:1
 }

@@ -128,3 +128,15 @@ def test_textless_shape_hiding_photo_still_flagged(tmp_path):
         box = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(2), Inches(2), Inches(4), Inches(3))
         box.fill.solid()
     assert len(check_overlap(_deck(tmp_path, build), None)) == 1
+
+
+def test_small_cover_is_minor_large_cover_visible(tmp_path):
+    # Template check (2026-11-30): a cover of under 15% of the content is a minor note
+    # (a logo corner, a swirl behind a title); 5-6% overlaps were all false alarms.
+    def build(y):
+        return lambda s: (_long_text(s), s.shapes.add_picture(_png(), Inches(0.5), Inches(y), Inches(7), Inches(0.4)))
+    (small,) = check_overlap(_deck(tmp_path, build(1.0)), None)
+    assert 0.05 <= small.measurements["coverage"] < 0.15 and small.severity == "minor"
+    (big,) = check_overlap(_deck(tmp_path, lambda s: (_long_text(s), s.shapes.add_picture(
+        _png(), Inches(0.5), Inches(1.0), Inches(7), Inches(2.5)))), None)
+    assert big.measurements["coverage"] >= 0.15 and big.severity == "visible"
