@@ -273,7 +273,6 @@ def test_f7_none_for_right_edge(tiny_deck, make_render):
 
 
 def test_f7_none_when_grouped_or_not_fixable(tiny_deck, make_render):
-    import dataclasses
     deck = _sized_deck(tiny_deck, 24)
     render = _bottom_render(deck, make_render, 0.4)
     e = deck.slides[0].elements[0]
@@ -303,3 +302,31 @@ def test_demo_slide6_f7(demo_deck, tmp_path):
     print("F7 outcome", [x.fix_id for x in ex.applied], [(x.fix_id, w) for x, w in ex.rolled_back])
     assert ex.applied == [f.fix] and not ex.rolled_back
     assert not any(x.key == f.key for x in ex.final.findings)
+
+
+def _fix_for(tiny_deck, make_render, paragraphs, runs=None, drop=0.4):
+    from slideproof.model import RunStyle
+    deck = _box_deck(tiny_deck)
+    e = deck.slides[0].elements[0]
+    e.paragraphs = paragraphs
+    if runs is not None:
+        e.runs = [RunStyle(None, r, None, None) for r in runs]
+    (f,) = check_overflow(deck, _bottom_render(deck, make_render, drop))
+    return f.fix
+
+
+def test_f7_empty_paragraphs_do_not_veto(tiny_deck, make_render):
+    fix = _fix_for(tiny_deck, make_render, [(10, 24), (0, 10), (10, 24)])
+    assert fix.params == {"sizes": [19.0, 7.0, 19.0]}
+
+
+def test_f7_mixed_run_sizes_get_no_fix(tiny_deck, make_render):
+    assert _fix_for(tiny_deck, make_render, [(10, 28), (10, 18)], runs=[28, 18]) is None
+    assert _fix_for(tiny_deck, make_render, [(10, 24)], runs=[24, 24, None]) is not None
+    assert _fix_for(tiny_deck, make_render, [(10, 24)], runs=[None, None]) is not None
+
+
+def test_f7_boundary_at_14(tiny_deck, make_render):
+    # amount 0.2: scale 0.7917; 18 -> 14 (offered), 17 -> 13 (not offered)
+    assert _fix_for(tiny_deck, make_render, [(10, 18)]).params == {"sizes": [14.0]}
+    assert _fix_for(tiny_deck, make_render, [(10, 17)]) is None

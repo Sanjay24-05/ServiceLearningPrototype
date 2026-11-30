@@ -16,9 +16,13 @@ def _shrink_fix(e, amount: float) -> Fix | None:
     """F7: one new size per paragraph that brings the text to 95% of the box height."""
     if not e.fixable or e.group_id is not None or not e.paragraphs:
         return None
+    if len({r.size_pt for r in e.runs if r.size_pt is not None}) > 1:
+        return None  # mixed sizes would be flattened to one: advice only
     scale = 0.95 / (1 + amount)
     sizes = [float(math.floor((size or 18) * scale)) for _, size in e.paragraphs]
-    if min(sizes) < _MIN_PT:
+    # empty spacer paragraphs keep an entry (indexes stay aligned) but never veto the fix
+    shown = [z for (chars, _), z in zip(e.paragraphs, sizes) if chars > 0]
+    if not shown or min(shown) < _MIN_PT:
         return None
     return Fix("F7", "confirm", e.id, {"sizes": sizes})
 

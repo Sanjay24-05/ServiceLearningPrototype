@@ -49,7 +49,11 @@ def set_paragraph_sizes(prs, slide_id: int, shape_id: int, sizes: list[float]) -
         if shape.shape_id == shape_id:
             if not shape.has_text_frame:
                 raise KeyError(f"s{slide_id}-sh{shape_id}")
-            for para, size in zip(shape.text_frame.paragraphs, sizes):
+            paras = list(shape.text_frame.paragraphs)
+            if len(paras) != len(sizes):
+                raise KeyError(f"s{slide_id}-sh{shape_id}: {len(paras)} paragraphs, "
+                               f"{len(sizes)} sizes")
+            for para, size in zip(paras, sizes):
                 for run in para.runs:
                     run.font.size = Pt(size)
             return

@@ -113,8 +113,52 @@ def test_f7_copy(tiny_deck):
                                  "text": "Lots"}]))
     el = deck.slides[0].elements[0]
     f = Finding("C3", 1, el.slide_id, (el.id,), "visible", "likely", 0.2,
-                {"edge": "bottom", "amount": 0.2}, Fix("F7", "confirm", el.id, {"sizes": [19.0, 16.0]}))
+                {"edge": "bottom", "amount": 0.2}, Fix("F7", "confirm", el.id, {"sizes": [19.0, 9.0]}))
+    el.paragraphs = [(4, 24.0), (0, 10.0)]  # the empty spacer does not set the minimum
     d = describe(f, deck)
-    assert d.fix_label == "Make the text smaller to fit (down to 16 point). Check the result."
+    assert d.fix_label == "Make the text smaller to fit (down to 19 point). Check the result."
     assert d.change_log.startswith("Slide 1: text in ") and d.change_log.endswith(
-        " made smaller to fit its box (now 16 point).")
+        " made smaller to fit its box (now 19 point).")
+
+
+def test_set_paragraph_sizes_empty_middle_and_count_mismatch():
+    from pptx.util import Inches, Pt
+    from slideproof.fixes.writer import set_paragraph_sizes
+    prs = Presentation()
+    s = prs.slides.add_slide(prs.slide_layouts[6])
+    tb = s.shapes.add_textbox(Inches(1), Inches(1), Inches(4), Inches(1))
+    tf = tb.text_frame
+    tf.text = "a"
+    tf.add_paragraph()
+    tf.add_paragraph().text = "c"
+    set_paragraph_sizes(prs, s.slide_id, tb.shape_id, [19, 9, 15])
+    assert not tf.paragraphs[1].runs
+    assert tf.paragraphs[0].runs[0].font.size == Pt(19)
+    assert tf.paragraphs[2].runs[0].font.size == Pt(15)
+    with pytest.raises(KeyError):
+        set_paragraph_sizes(prs, s.slide_id, tb.shape_id, [19, 9])
+
+
+def test_f7_changes_only_sz_attributes(tmp_path):
+    import re
+    import zipfile
+    from pptx.util import Inches, Pt
+    from slideproof.findings import Fix
+    src, dst = tmp_path / "a.pptx", tmp_path / "b.pptx"
+    prs = Presentation()
+    s = prs.slides.add_slide(prs.slide_layouts[6])
+    tb = s.shapes.add_textbox(Inches(1), Inches(1), Inches(4), Inches(1))
+    tb.text_frame.text = "one"
+    tb.text_frame.paragraphs[0].runs[0].font.size = Pt(24)
+    tb.text_frame.add_paragraph().text = "two"
+    prs.save(src)
+    apply_fixes(src, dst, [Fix("F7", "confirm", f"s{s.slide_id}-sh{tb.shape_id}",
+                               {"sizes": [19.0, 15.0]})])
+    name = "ppt/slides/slide1.xml"
+    a = zipfile.ZipFile(src).read(name).decode()
+    b = zipfile.ZipFile(dst).read(name).decode()
+    assert a != b
+    # a run with no properties gains an rPr that holds only sz
+    strip = lambda x: re.sub(r' sz="\d+"', "", x).replace("<a:rPr/>", "")
+    assert strip(a) == strip(b)
+    assert 'sz="1900"' in b and 'sz="1500"' in b

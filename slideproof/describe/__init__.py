@@ -24,12 +24,14 @@ def _slide_of(deck, n: int):
     return next(s for s in deck.slides if s.index == n)
 
 
-def _min_size(f: Finding) -> str:
-    low = min(f.fix.params["sizes"])
-    return str(int(low)) if float(low).is_integer() else str(low)
+def _min_size(f: Finding, el) -> str:
+    """Smallest new size among paragraphs that have text (sizes are whole points)."""
+    sizes = f.fix.params["sizes"]
+    shown = [z for (chars, _), z in zip(el.paragraphs, sizes) if chars > 0] or sizes
+    return str(int(min(shown)))
 
 
-def _fix_label(f: Finding, label: str | None) -> str | None:
+def _fix_label(f: Finding, label: str | None, el=None) -> str | None:
     if f.fix is None:
         return None
     if f.fix.kind == "F1":
@@ -46,7 +48,7 @@ def _fix_label(f: Finding, label: str | None) -> str | None:
         font = f.fix.params.get("font")
         return f"Change it to {font or 'the theme font'}. Check the result."
     if f.fix.kind == "F7":
-        return f"Make the text smaller to fit (down to {_min_size(f)} point). Check the result."
+        return f"Make the text smaller to fit (down to {_min_size(f, el)} point). Check the result."
     return None
 
 
@@ -73,7 +75,7 @@ def _change_log(f: Finding, label: str, el) -> str | None:
         return f"Slide {n}: {label} now uses {f.fix.params.get('font') or 'the theme font'}."
     if f.fix.kind == "F7":
         return (f"Slide {n}: text in {label} made smaller to fit its box "
-                f"(now {_min_size(f)} point).")
+                f"(now {_min_size(f, el)} point).")
     return None
 
 
@@ -108,6 +110,6 @@ def describe(finding: Finding, deck, intentional: bool = False) -> Description:
         headline=headline,
         short=f"{prefix}: {headline}",
         full=full,
-        fix_label=_fix_label(f, label),
+        fix_label=_fix_label(f, label, el),
         change_log=None if grouped else _change_log(f, label, el),
     )
