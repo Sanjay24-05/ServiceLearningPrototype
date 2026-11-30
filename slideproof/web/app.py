@@ -159,7 +159,7 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
                                     status_code=303)
         an = run.analysis
         rep = prioritise(an.findings, len(an.deck.slides), intent.threshold(),
-                         frozenset(run.marked))
+                         frozenset(tuple(run.marked)))
         return page(request, "report.html", run=run, rep=rep,
                     note=run.analysis.skipped_note,
                     intent_note=run.analysis.intent_note,
@@ -179,7 +179,17 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
             return RedirectResponse(f"/runs/{run.id}/progress", status_code=303)
         if finding_id not in {f.id for f in run.analysis.findings}:
             return error(request, "This problem is not in the report.", 404)
-        (run.marked.add if on else run.marked.discard)(finding_id)
+        if on:
+            an = run.analysis
+            rep = prioritise(an.findings, len(an.deck.slides), intent.threshold(),
+                             frozenset(tuple(run.marked)))
+            ok = {f.id for f in rep.visible + rep.minor if "grouped" not in f.measurements}
+            if finding_id not in ok:
+                return RedirectResponse(f"/runs/{run.id}/report#{finding_id}", status_code=303)
+            run.marked.add(finding_id)
+        else:
+            run.marked.discard(finding_id)
+        run.export, run.compare = None, []  # an earlier result no longer matches the report
         return RedirectResponse(f"/runs/{run.id}/report#{finding_id}", status_code=303)
 
     @app.post("/runs/{run_id}/mark/{finding_id}")
