@@ -7,7 +7,7 @@
 | `slide_proof_talk.pptx` | The six slides; what to say is also in the notes |
 | `demo_deck.pptx` | Opened in PowerPoint for the opening (made in step 1) |
 | `school_logo_deck.pptx` | The AI part |
-| `backup-demo.webm` | Silent, captioned slideshow-style video of the live part (3 min 45 s). Captions: NVDA's logged words from a real run on 2026-11-25, without page-loading noise. Screens were retaken afterwards. Words: `backup-demo.txt`. It is from an earlier version, before the chart fix existed, so say so if you play it (see the live section) |
+| `backup-demo.webm` | Silent, captioned slideshow-style video of the live part, including the slide 3 chart fix (about 4 min). Captions: NVDA's logged words from a real run on 2026-12-01, without page-loading noise. Words: `backup-demo.txt` |
 | `backup-demo-ai.webm` | Only the AI part, for use if that section fails |
 | `before-after.png`, `demo-slide-3.png` | Pictures to show if something fails |
 
@@ -58,7 +58,6 @@ Say: "It found ten problems and fixed five. On slide 3 the chart was covering th
 
 If it fails: play `backup-demo.webm`.
 
-Say, if the backup video is played: "This recording is from an earlier version, before the chart fix existed."
 
 ### 5:30 Before and after (browser)
 
