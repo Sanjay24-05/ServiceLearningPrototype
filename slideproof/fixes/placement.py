@@ -20,16 +20,15 @@ def find_placement(mover: Rect, obstacles: list[Rect], slide: Rect) -> tuple[Rec
     cx, cy = mover.center
     longer = max(mover.w, mover.h) / EMU_PER_INCH
     obs = [(o.x, o.y, o.right, o.bottom) for o in obstacles if o.w > 0 and o.h > 0]
+    relevant = [o for o in obs if o[2] > ux0 and o[0] < ux1 and o[3] > uy0 and o[1] < uy1]
     best: tuple[float, Rect, float] | None = None
     for scale in SCALES:
         w, h = round(mover.w * scale), round(mover.h * scale)
         if w <= 0 or h <= 0 or w > ux1 - ux0 or h > uy1 - uy0:
             continue
         shrink_cost = 2 * (1 - scale) * longer
-        if best is not None and shrink_cost >= best[0]:
+        if best is not None and round(shrink_cost, 9) >= best[0]:
             continue  # cannot beat the best so far (displacement is never negative)
-        # only obstacles reaching the usable area matter
-        relevant = [o for o in obs if o[2] > ux0 and o[0] < ux1 and o[3] > uy0 and o[1] < uy1]
         # centre displacement along y is separable from x: compute per row/column once
         ys = range(uy0, uy1 - h + 1, STEP)
         xs = range(ux0, ux1 - w + 1, STEP)
@@ -40,7 +39,7 @@ def find_placement(mover: Rect, obstacles: list[Rect], slide: Rect) -> tuple[Rec
             yb = y + h
             row = [o for o in relevant if o[1] < yb and o[3] > y]  # obstacles in this band
             for x in xs:
-                cost = shrink_cost + (dxs[x] * dxs[x] + dy2) ** 0.5
+                cost = round(shrink_cost + (dxs[x] * dxs[x] + dy2) ** 0.5, 9)
                 if best is not None and cost >= best[0]:
                     continue
                 xr = x + w

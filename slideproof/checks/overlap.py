@@ -6,8 +6,10 @@ from __future__ import annotations
 from itertools import combinations
 
 from slideproof.checks.content import content_box
+from slideproof.checks.distortion import f2_fix
 from slideproof.findings import Finding, Fix
 from slideproof.fixes.placement import find_placement
+from slideproof.units import Rect
 
 _TEXT_KINDS = ("title", "body", "textbox", "shape")
 _MIN_COVER = 0.05
@@ -84,6 +86,16 @@ def is_opaque(e) -> bool:
     return e.kind == "picture" or bool(e.filled)
 
 
+def _line_box(e):
+    """Outlined empty shapes, lines and connectors show something along their bbox."""
+    if e.kind != "shape" or _has_text(e) or e.filled:
+        return None
+    f = e.bbox
+    if e.outlined or f.w == 0 or f.h == 0:
+        return Rect(f.x, f.y, max(f.w, 12700), max(f.h, 12700))
+    return None
+
+
 def f6_fix(deck, s, upper, render=None) -> Fix | None:
     """F6: move (and if needed shrink) the covering picture or filled shape to free space.
     None when it may not move or there is no room."""
@@ -97,11 +109,15 @@ def f6_fix(deck, s, upper, render=None) -> Fix | None:
     for e in s.elements:
         if e.id == upper.id or _is_background(e, s, slide):
             continue
-        cb = content_box(e, render.linked.get(e.id) if render and render.status == "ok" else None)
-        clipped = cb[0].intersect(slide) if cb else None
+        box = _line_box(e) or (content_box(e, render.linked.get(e.id) if render and render.status == "ok" else None) or (None,))[0]
+        clipped = box.intersect(slide) if box else None
         if clipped is not None:
             obstacles.append(clipped)
-    found = find_placement(upper.frame, obstacles, slide)
+    base = upper.frame
+    f2 = f2_fix(upper, slide)  # F2 runs first: search from its restored frame, keep its proportions
+    if f2 is not None:
+        base = Rect.from_list(f2.params["frame"])
+    found = find_placement(base, obstacles, slide)
     if found is None:
         return None
     frame, scale = found
