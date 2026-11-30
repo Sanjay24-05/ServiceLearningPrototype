@@ -242,3 +242,27 @@ def test_f6_keeps_f2_proportions(tmp_path, monkeypatch):
     fixes = [f.fix for f in a.findings if f.fix and f.fix.kind in ("F2", "F6")]
     r = export_and_verify(a, fixes, tmp_path / "o2.pptx", tmp_path / "v")
     assert not r.rolled_back
+
+
+def test_f6_reshaped_flag_and_copy(tmp_path):
+    from slideproof.describe import describe
+
+    def build(s):
+        _text(s)
+        s.shapes.add_picture(_png(), Inches(0.5), Inches(2.5), Inches(7), Inches(2))
+    p, d = _deck(tmp_path, build)
+    f6 = _c2(d)
+    assert f6.fix.params.get("reshaped") is True
+    ds = describe(f6, d)
+    assert ds.fix_label.endswith("no longer covers anything"
+                                 + (f", and shrink it to {round(f6.fix.params['scale'] * 100)}%"
+                                    if f6.fix.params["scale"] < 1 else "")
+                                 + ", and restore its natural shape. Check the result.")
+    assert ds.change_log.endswith(" and restored to its natural shape.")
+
+
+def test_f6_without_f2_is_not_reshaped(monkeypatch, tmp_path, demo_deck):
+    monkeypatch.setenv("SOFFICE_PATH", str(tmp_path / "missing.exe"))
+    a = analyse(demo_deck[0], tmp_path / "a")
+    f = _slide3_c2(a)
+    assert "reshaped" not in f.fix.params

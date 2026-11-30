@@ -113,15 +113,18 @@ def f6_fix(deck, s, upper, render=None) -> Fix | None:
         clipped = box.intersect(slide) if box else None
         if clipped is not None:
             obstacles.append(clipped)
-    base = upper.frame
+    base, reshaped = upper.frame, False
     f2 = f2_fix(upper, slide)  # F2 runs first: search from its restored frame, keep its proportions
     if f2 is not None:
-        base = Rect.from_list(f2.params["frame"])
+        base, reshaped = Rect.from_list(f2.params["frame"]), True
     found = find_placement(base, obstacles, slide)
     if found is None:
         return None
     frame, scale = found
-    return Fix("F6", "confirm", upper.id, {"frame": frame.as_list(), "scale": scale})
+    params = {"frame": frame.as_list(), "scale": scale}
+    if reshaped:
+        params["reshaped"] = True
+    return Fix("F6", "confirm", upper.id, params)
 
 
 def check_overlap(deck, render=None) -> list[Finding]:

@@ -128,3 +128,55 @@ def test_textless_shape_hiding_photo_still_flagged(tmp_path):
         box = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(2), Inches(2), Inches(4), Inches(3))
         box.fill.solid()
     assert len(check_overlap(_deck(tmp_path, build), None)) == 1
+
+
+def test_blame_prefers_confirm_fixes_over_safe_ones():
+    from slideproof.findings import Finding, Fix
+    from slideproof.verify import blame
+    f3 = Fix("F3", "safe", "s1-sh2", {})
+    f6 = Fix("F6", "confirm", "s1-sh3", {})
+    f1 = Fix("F1", "safe", "s1-sh4", {})
+    both = Finding("C2", 1, 1, ("s1-sh3", "s1-sh2"), "visible", "definite", 0.5, {})
+    assert blame([f3, f6, f1], [both]) == [f6]
+    safe_only = Finding("C2", 1, 1, ("s1-sh2", "s1-sh4"), "visible", "definite", 0.5, {})
+    assert blame([f3, f6, f1], [safe_only]) == [f3, f1]
+
+
+def test_safe_title_fix_survives_f6_collision(tmp_path):
+    """Exporting F3 and F6 together keeps F3 when only F6 caused the new problem."""
+    from slideproof.findings import Finding
+    import slideproof.verify as v
+    from slideproof.analysis import Analysis
+    orig_analyse = v.analyse
+    deck_path = tmp_path / "d.pptx"
+    prs = Presentation()
+    prs.slides.add_slide(prs.slide_layouts[6])
+    prs.save(str(deck_path))
+    f3 = v.Fix("F3", "safe", "s1-sh2", {"frame": [0, 0, 10, 10]})
+    f6 = v.Fix("F6", "confirm", "s1-sh3", {"frame": [0, 0, 10, 10], "scale": 1.0})
+    orig_f = [Finding("C8", 1, 1, ("s1-sh2",), "visible", "definite", 1, {}, f3),
+              Finding("C2", 1, 1, ("s1-sh3", "s1-sh4"), "visible", "definite", 1, {}, f6)]
+
+    class Fake:
+        deck = type("D", (), {"path": deck_path})()
+        findings = orig_f
+
+    class After:
+        def __init__(self, findings):
+            self.findings = findings
+    new = Finding("C2", 1, 1, ("s1-sh3", "s1-sh2"), "visible", "definite", 1, {})
+    calls = []
+
+    def fake_analyse(path, d, progress=None):
+        calls.append(1)
+        return After([new] if len(calls) == 1 else [])
+    v.analyse = fake_analyse
+    v.apply_fixes = lambda src, dst, fixes: dst.write_bytes(b"x")
+    try:
+        r = v.export_and_verify(Fake, [f3, f6], tmp_path / "o.pptx", tmp_path / "v")
+    finally:
+        v.analyse = orig_analyse
+        import slideproof.fixes as fx
+        v.apply_fixes = fx.apply_fixes
+    assert [x.kind for x in r.applied] == ["F3"]
+    assert [(x.kind, why) for x, why in r.rolled_back] == [("F6", "it caused a new problem")]

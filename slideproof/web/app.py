@@ -18,6 +18,7 @@ from slideproof.describe.layout_map import slide_map
 from slideproof.describe.coverage import (INTENT_COVERAGE, cannot_check_sentence, checked_sentence,
                                           checks_run_items, not_checked_sentence, plural,
                                           unchecked_sentence)
+from slideproof.fixes import FIX_ORDER
 from slideproof.verify import export_and_verify
 from slideproof.web import compare
 from slideproof.web.runs import Run, RunStore, startup_check
@@ -67,15 +68,25 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
                         "markable": not intentional and "grouped" not in f.measurements})
         return out
 
-    def change_logs(run: Run, ex) -> dict[int, list[str]]:
-        """Change-log lines of the applied fixes, by slide number."""
+    def change_lines(run: Run, ex) -> list[tuple[int, str]]:
+        """(slide number, change-log line) of the applied fixes, in FIX_ORDER."""
         findings = {f.fix.fix_id: f for f in run.analysis.findings if f.fix}
-        logs: dict[int, list[str]] = {}
-        for fx in ex.applied:
+        reshaped = {fx.element_id for fx in ex.applied if fx.kind == "F6"}
+        out = []
+        for fx in sorted(ex.applied, key=lambda x: FIX_ORDER.index(x.kind)):
             f = findings[fx.fix_id]
             line = describe(f, run.analysis.deck).change_log
+            if line and fx.kind == "F2" and fx.element_id in reshaped:
+                line = line.replace(" and still centred", "")  # the move changes where it sits
             if line:
-                logs.setdefault(f.slide_index, []).append(line)
+                out.append((f.slide_index, line))
+        return out
+
+    def change_logs(run: Run, ex) -> dict[int, list[str]]:
+        """Change-log lines of the applied fixes, by slide number."""
+        logs: dict[int, list[str]] = {}
+        for n, line in change_lines(run, ex):
+            logs.setdefault(n, []).append(line)
         return logs
 
     def _start_analysis(run: Run, path: Path):
@@ -212,8 +223,11 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
             return RedirectResponse(f"/runs/{run.id}/progress",
                                     status_code=303)
         original = run.analysis
+        marked = [f for f in original.findings if f.id in run.marked]
+        blocked = {f.fix.fix_id for f in marked if f.fix}
+        blocked |= {f"F6:{e}" for f in marked if f.check_id == "C4" for e in f.element_ids}
         by_id = {f.fix.fix_id: f.fix for f in original.findings
-                 if f.fix and f.id not in run.marked}
+                 if f.fix and f.fix.fix_id not in blocked}
         selected = [by_id[i] for i in dict.fromkeys(fix) if i in by_id]
         if not selected:
             return page(request, "result.html", run=run, none_selected=True)
@@ -245,10 +259,9 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         deck = run.analysis.deck
         rolled = [(describe(findings[fx.fix_id], deck).headline, why)
                   for fx, why in ex.rolled_back]
-        changes = [describe(findings[fx.fix_id], deck).change_log
-                   for fx in ex.applied]
+        changes = [line for _, line in change_lines(run, ex)]
         return page(request, "result.html", run=run, ex=ex, rolled=rolled,
-                    changes=[c for c in changes if c],
+                    changes=changes,
                     compare=[(f"/runs/{run.id}/compare/{n}.png", alt)
                              for n, alt in run.compare],
                     stem=Path(run.filename).stem, none_selected=False)

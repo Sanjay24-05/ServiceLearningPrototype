@@ -7,12 +7,12 @@
 <section aria-labelledby="{{ it.f.id }}">
 <h3 id="{{ it.f.id }}" tabindex="-1">{{ it.title }}</h3>
 <p>{{ it.d.full }}</p>
-{% if it.f.fix %}
+{% if it.f.fix and not it.marked %}
 <fieldset><legend>Fix for this problem</legend>
 <input type="checkbox" name="fix" value="{{ it.f.fix.fix_id }}" id="fix-{{ it.f.id }}"{% if it.preticked and it.f.fix.safety == "safe" %} checked{% endif %}>
 <label for="fix-{{ it.f.id }}">{{ it.d.fix_label }}</label>
 </fieldset>
-{% else %}
+{% elif not it.f.fix %}
 <p>No automatic fix for this one.</p>
 {% endif %}
 {% if it.marked %}

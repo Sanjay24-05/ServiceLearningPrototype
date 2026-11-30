@@ -7,7 +7,7 @@
 | `slide_proof_talk.pptx` | The six slides; what to say is also in the notes |
 | `demo_deck.pptx` | Opened in PowerPoint for the opening (made in step 1) |
 | `school_logo_deck.pptx` | The AI part |
-| `backup-demo.webm` | Silent, captioned slideshow-style video of the live part (3 min 45 s). Captions: NVDA's logged words from a real run on 2026-11-25, without page-loading noise. Screens were retaken afterwards. Words: `backup-demo.txt` |
+| `backup-demo.webm` | Silent, captioned slideshow-style video of the live part (3 min 45 s). Captions: NVDA's logged words from a real run on 2026-11-25, without page-loading noise. Screens were retaken afterwards. Words: `backup-demo.txt`. It is from an earlier version, before the chart fix existed, so say so if you play it (see the live section) |
 | `backup-demo-ai.webm` | Only the AI part, for use if that section fails |
 | `before-after.png`, `demo-slide-3.png` | Pictures to show if something fails |
 
@@ -49,14 +49,16 @@ Say: "Slide Proof is for blind people who make their own slides. Today they'd as
 | Let the report load | "8 slides checked. 8 visible problems on 6 slides, 2 minor." |
 | Press Ctrl to stop it, then Tab | "Slide 4, "Our team": picture "Team photo" is stretched wider than its natural shape… Safe fix, check box, checked" |
 | Press H a few times | The next findings |
-| Press H until you hear "Slide 3, "Results"…", Tab to its fix checkbox, which announces "Move the picture … Check the result., check box, not checked", then press Space | The box is now checked |
-| Press 2 until you hear "Apply fixes", Tab once to "Create corrected copy", press Enter. About 10 seconds | "4 fixes applied. 4 problems resolved. 0 new problems among the problems this version checks." (to be confirmed in the NVDA pass, since the counts change with the slide 3 fix) |
+| Press H until you hear "Slide 3, "Results"…", Tab to its fix checkbox, which announces: Move the picture "Bar chart of harvest results" so it no longer covers anything. Check the result. Check box, not checked, then press Space | The box is now checked |
+| Press 2 until you hear "Apply fixes", Tab once to "Create corrected copy", press Enter. About 10 seconds | "5 fixes applied. 5 problems resolved. 0 new problems among the problems this version checks." |
 
 Say while it works: "It's fixing a copy and then checking that copy again. If a fix doesn't work, or causes a new visible problem for that object, it's undone. Any other new visible problem is counted in the result."
 
-Say: "It found ten problems and fixed four. On slide 3 the chart was covering the bullets, and the fix moved it below them."
+Say: "It found ten problems and fixed five. On slide 3 the chart was covering the bullets, and the fix moved it below them."
 
 If it fails: play `backup-demo.webm`.
+
+Say, if the backup video is played: "This recording is from an earlier version, before the chart fix existed."
 
 ### 5:30 Before and after (browser)
 
