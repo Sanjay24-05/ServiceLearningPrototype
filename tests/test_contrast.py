@@ -374,16 +374,3 @@ def test_picture_background_makes_contrast_likely(tmp_path, make_render, backgro
     render = _render(make_render, png, deck, {"grey": [((1.1, 1.1, 3, 0.5), (0xBB,) * 3, 12.0, False)]})
     (f,) = check_contrast(deck, render)
     assert f.confidence == conf
-
-
-@pytest.mark.parametrize("grey, severity", [(0x99, "minor"), (0xAA, "visible")])
-def test_only_very_low_contrast_is_visible(tiny_deck, make_render, tmp_path, grey, severity):
-    # Template check (2026-11-30): text between 2.5:1 and its WCAG need reads fine to a sighted
-    # audience (bold white on tan 3.4:1, large white on teal 2.9:1), so it is a minor note.
-    deck = load_deck(tiny_deck([
-        {"kind": "textbox", "name": "box", "x": 1, "y": 1, "w": 5, "h": 1, "text": "Grey"}]))
-    span = (1.1, 1.1, 3, 0.5)
-    png = _slide_png(tmp_path / "s.png", (255, 255, 255), (grey,) * 3, span)
-    (f,) = check_contrast(deck, _render(make_render, png, deck,
-                                        {"box": [(span, (grey,) * 3, 12.0, False)]}))
-    assert f.severity == severity

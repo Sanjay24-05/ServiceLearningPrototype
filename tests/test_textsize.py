@@ -30,11 +30,11 @@ def _three_boxes(tiny_deck):
 def test_small_text_visible_and_minor_bands(tiny_deck, make_render):
     deck = _three_boxes(tiny_deck)
     render = _with_sizes(deck, make_render([[]]),
-                         {"tiny": [24, 9.4], "smallish": [16, 20], "fine": [18, 28]})
+                         {"tiny": [24, 10.4], "smallish": [16, 20], "fine": [18, 28]})
     names = {e.id: e.name for e in deck.slides[0].elements}
     got = {names[f.element_ids[0]]: f for f in check_textsize(deck, render)}
     assert set(got) == {"tiny", "smallish"}
-    assert got["tiny"].severity == "visible" and got["tiny"].measurements == {"size": 9}
+    assert got["tiny"].severity == "visible" and got["tiny"].measurements == {"size": 10}
     assert got["smallish"].severity == "minor" and got["smallish"].measurements == {"size": 16}
     for f in got.values():
         assert f.check_id == "C6" and f.confidence == "definite" and f.fix is None
@@ -46,7 +46,7 @@ def test_minor_band_only_for_body_text(tiny_deck, make_render):
     s.elements[0] = replace(s.elements[0], kind="title")
     render = _with_sizes(deck, make_render([[]]), {"tiny": [16]})
     assert check_textsize(deck, render) == []
-    render = _with_sizes(deck, make_render([[]]), {"tiny": [9]})
+    render = _with_sizes(deck, make_render([[]]), {"tiny": [11]})
     assert [f.severity for f in check_textsize(deck, render)] == ["visible"]
 
 
@@ -79,14 +79,14 @@ def test_demo_small_text(tiny_deck, tmp_path):
         {"kind": "textbox", "name": "big", "x": 1, "y": 3, "w": 6, "h": 1, "text": "Large heading text"}])
     prs = Presentation(str(path))
     for sh in prs.slides[0].shapes:
-        sh.text_frame.paragraphs[0].runs[0].font.size = Pt(9 if sh.name == "note" else 32)
+        sh.text_frame.paragraphs[0].runs[0].font.size = Pt(10 if sh.name == "note" else 32)
     prs.save(path)
     a = analyse(path, tmp_path)
     assert a.render.status == "ok"
     names = {e.id: e.name for s in a.deck.slides for e in s.elements}
     c6 = [f for f in a.findings if f.check_id == "C6"]
     assert [(names[f.element_ids[0]], f.severity, f.measurements["size"]) for f in c6] == \
-        [("note", "visible", 9)]
+        [("note", "visible", 10)]
 
 
 def _finding(deck, check_id, severity, confidence, measurements):
@@ -125,23 +125,12 @@ def test_grouped_copy_c3_c6():
                              "{c} text boxes on this slide have small text. Confidence: definite.")
 
 
-@pytest.mark.parametrize("size,severity,spoken", [(9.5, "visible", 9), (17.6, "minor", 17)])
+@pytest.mark.parametrize("size,severity,spoken", [(11.5, "visible", 11), (17.6, "minor", 17)])
 def test_size_is_floored_to_match_band(tiny_deck, make_render, size, severity, spoken):
     deck = _three_boxes(tiny_deck)
     render = _with_sizes(deck, make_render([[]]), {"tiny": [size]})
     (f,) = check_textsize(deck, render)
     assert (f.severity, f.measurements["size"]) == (severity, spoken)
-
-
-@pytest.mark.parametrize("size, severity", [(9.5, "visible"), (10.01, "minor"), (11.9, "minor")])
-def test_visible_below_10_pt_minor_up_to_12(tiny_deck, make_render, size, severity):
-    # Template check (2026-11-30): 10-11 pt on a 10 in slide is dense, not unreadable, and the
-    # rendered size of "12 pt" text can come out as 11.99. Titles in that band are minor too.
-    deck = _three_boxes(tiny_deck)
-    s = deck.slides[0]
-    s.elements[0] = replace(s.elements[0], kind="title")
-    (f,) = check_textsize(deck, _with_sizes(deck, make_render([[]]), {"tiny": [size]}))
-    assert f.severity == severity
 
 
 def test_blank_spans_do_not_count(tiny_deck, make_render):

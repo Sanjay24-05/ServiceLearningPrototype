@@ -8,8 +8,7 @@ from slideproof.checks.overlap import hidden_ids
 from slideproof.findings import Finding
 
 _BODY_KINDS = ("body", "textbox")
-_VISIBLE_PT = 10   # template check 2026-11-30: 10-11 pt is dense, not unreadable
-_SMALL_PT = 12     # below this any text is at least a minor note
+_VISIBLE_PT = 12
 _MINOR_PT = 18
 _MIN_SHARE = 0.1    # a size must carry this share of the characters to count
 
@@ -42,7 +41,7 @@ def check_textsize(deck, render=None) -> list[Finding]:
                 continue
             if size < _VISIBLE_PT:
                 severity = "visible"
-            elif size < _SMALL_PT or (size < _MINOR_PT and e.kind in _BODY_KINDS):
+            elif size < _MINOR_PT and e.kind in _BODY_KINDS:
                 severity = "minor"
             else:
                 continue

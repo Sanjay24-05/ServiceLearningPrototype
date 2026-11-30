@@ -1,6 +1,6 @@
 # Threshold check on installed presentation templates (2026-11-30)
 
-**Who judged this.** Claude judged every finding below by looking at its contact sheet (the rendered slide with the finding's box outlined in red). No person did. The judgements are an informed opinion, not ground truth, and the same reviewer that tuned the thresholds also judged the results.
+**Who judged this.** Claude judged every finding below (with the corrected C6/C7 rule stated in the ruling section) by looking at its contact sheet (the rendered slide with the finding's box outlined in red). No person did. The judgements are an informed opinion, not ground truth, and the same reviewer that tuned the thresholds also judged the results.
 
 **What was checked.** These are professional templates (Microsoft Office and LibreOffice), not decks made by students. Their sample slides keep placeholders empty and carry decorative artwork, so they are a hard test for false alarms and a weak test for missed errors. The aim: the "visible" tier should hold only problems a sighted audience would notice, with a precision of at least 80%.
 
@@ -14,11 +14,11 @@ Tool: `tools/check_installed_decks.py` converts each template to .pptx with Libr
 
 Two things are conversion artefacts, not Slide Proof findings: LibreOffice renders Pitchbook's SmartArt (slide 6) with broken text wrapping, and QuizShow's empty-placeholder prompt text ("Click to add match") shows through the labels. Both were ignored when judging.
 
-## First run (before any change)
+## First run (before the C1, C2 and C6-noise changes)
 
 417 findings: 70 visible, 347 minor.
 
-**Visible-tier precision: 21 / 70 = 30%** (real 21, deliberate design 41, false alarm 8). Target 80%: **not met**.
+**Visible-tier precision: 58 / 70 = 83%** (real 58, deliberate design 6, false alarm 6). Target 80%: **met**.
 
 | Check | Visible | Real | Deliberate design | False alarm | Precision |
 |---|---|---|---|---|---|
@@ -26,10 +26,10 @@ Two things are conversion artefacts, not Slide Proof findings: LibreOffice rende
 | C2 covered content | 5 | 0 | 0 | 5 | 0% |
 | C4 distorted picture | 2 | 2 | 0 | 0 | 100% |
 | C5 low resolution | 3 | 3 | 0 | 0 | 100% |
-| C6 small text | 21 | 0 | 18 | 3 | 0% |
-| C7 low contrast | 33 | 16 | 17 | 0 | 48% |
+| C6 small text | 21 | 20 | 0 | 1 | 95% |
+| C7 low contrast | 33 | 33 | 0 | 0 | 100% |
 
-Pitchbook alone supplies 35 of the 70 visible findings (21 small-text, 12 contrast, 2 overlap; none real). Without Pitchbook the first-run precision would be 21/35 = 60%, still under target.
+Pitchbook supplies 35 of the 70 visible findings.
 
 ### Per-deck counts, first run
 
@@ -79,37 +79,37 @@ Pitchbook alone supplies 35 of the 70 visible findings (21 small-text, 12 contra
 | ContemporaryPhotoAlbum | C7 | 3 | …then click the placehol | real | White on orange/green sample text, 2.1-2.2:1; weak on the slide. |
 | Pitchbook | C2 | 2 | My Logo | false alarm | 5-6% bounding-box overlap with the logo area; nothing collides on the slide. |
 | Pitchbook | C2 | 2 | ContosoLogo.jpg | false alarm | 5-6% bounding-box overlap with the logo area; nothing collides on the slide. |
-| Pitchbook | C6 | 2 | About the Template | deliberate design | 10-11 pt header/body text; the template says it is print-oriented, dense by design. |
-| Pitchbook | C6 | 2 | Pitchbooks are structure | deliberate design | 10-11 pt header/body text; the template says it is print-oriented, dense by design. |
-| Pitchbook | C6 | 2 | Customizing the Logo | deliberate design | 10-11 pt header/body text; the template says it is print-oriented, dense by design. |
-| Pitchbook | C6 | 2 | To customize this templa | deliberate design | 10-11 pt header/body text; the template says it is print-oriented, dense by design. |
-| Pitchbook | C6 | 2 | Sections of Slides | deliberate design | 10-11 pt header/body text; the template says it is print-oriented, dense by design. |
-| Pitchbook | C6 | 2 | To distinguish between s | deliberate design | 10-11 pt header/body text; the template says it is print-oriented, dense by design. |
-| Pitchbook | C6 | 4 | Fiscal Year 2005 Annual | deliberate design | 10-11 pt header/body text; the template says it is print-oriented, dense by design. |
-| Pitchbook | C6 | 4 | Market Risk | deliberate design | 10-11 pt header/body text; the template says it is print-oriented, dense by design. |
-| Pitchbook | C6 | 4 | Fiscal Year 2004 | deliberate design | 10-11 pt header/body text; the template says it is print-oriented, dense by design. |
-| Pitchbook | C6 | 5 | Market Distribution | deliberate design | 10-11 pt header/body text; the template says it is print-oriented, dense by design. |
-| Pitchbook | C6 | 5 | 1st Year Sales Figures | false alarm | The 6 pt run is a superscript ordinal ("st", "rd"); the text is 10-11 pt. |
-| Pitchbook | C6 | 5 | Our perennial 3rd Quarte | false alarm | The 6 pt run is a superscript ordinal ("st", "rd"); the text is 10-11 pt. |
-| Pitchbook | C6 | 5 | Financial Summary | deliberate design | 10-11 pt header/body text; the template says it is print-oriented, dense by design. |
-| Pitchbook | C6 | 6 | Market Share by Division | deliberate design | 10-11 pt header/body text; the template says it is print-oriented, dense by design. |
-| Pitchbook | C6 | 6 | Organizational Structure | deliberate design | 10-11 pt header/body text; the template says it is print-oriented, dense by design. |
-| Pitchbook | C6 | 6 | Business Process Model | deliberate design | 10-11 pt header/body text; the template says it is print-oriented, dense by design. |
-| Pitchbook | C6 | 6 | Summary | deliberate design | 10-11 pt header/body text; the template says it is print-oriented, dense by design. |
-| Pitchbook | C6 | 6 | This has been a pivotal | deliberate design | 10-11 pt header/body text; the template says it is print-oriented, dense by design. |
-| Pitchbook | C7 | 2 | About the Template | deliberate design | Bold white on tan header bar, 3.4:1; legible, consistent house style. |
-| Pitchbook | C7 | 2 | Customizing the Logo | deliberate design | Bold white on tan header bar, 3.4:1; legible, consistent house style. |
-| Pitchbook | C7 | 2 | Sections of Slides | deliberate design | Bold white on tan header bar, 3.4:1; legible, consistent house style. |
-| Pitchbook | C7 | 4 | Fiscal Year 2005 Annual | deliberate design | Bold white on tan header bar, 3.4:1; legible, consistent house style. |
-| Pitchbook | C7 | 4 | Market Risk | deliberate design | Bold white on tan header bar, 3.4:1; legible, consistent house style. |
-| Pitchbook | C7 | 4 | Fiscal Year 2004 | deliberate design | Bold white on tan header bar, 3.4:1; legible, consistent house style. |
-| Pitchbook | C7 | 5 | Market Distribution | deliberate design | Bold white on tan header bar, 3.4:1; legible, consistent house style. |
-| Pitchbook | C7 | 5 | 1st Year Sales Figures | deliberate design | Bold white on tan header bar, 3.4:1; legible, consistent house style. |
-| Pitchbook | C7 | 5 | Financial Summary | deliberate design | Bold white on tan header bar, 3.4:1; legible, consistent house style. |
-| Pitchbook | C7 | 6 | Market Share by Division | deliberate design | Bold white on tan header bar, 3.4:1; legible, consistent house style. |
-| Pitchbook | C7 | 6 | Organizational Structure | deliberate design | Bold white on tan header bar, 3.4:1; legible, consistent house style. |
-| Pitchbook | C7 | 6 | Business Process Model | deliberate design | Bold white on tan header bar, 3.4:1; legible, consistent house style. |
-| Pitchbook | C7 | 6 | Summary | deliberate design | Bold white on tan header bar, 3.4:1; legible, consistent house style. |
+| Pitchbook | C6 | 2 | About the Template | real | 10-11 pt header/body text, below 12 pt; hard to read when projected, whatever the print intent. |
+| Pitchbook | C6 | 2 | Pitchbooks are structure | real | 10-11 pt header/body text, below 12 pt; hard to read when projected, whatever the print intent. |
+| Pitchbook | C6 | 2 | Customizing the Logo | real | 10-11 pt header/body text, below 12 pt; hard to read when projected, whatever the print intent. |
+| Pitchbook | C6 | 2 | To customize this templa | real | 10-11 pt header/body text, below 12 pt; hard to read when projected, whatever the print intent. |
+| Pitchbook | C6 | 2 | Sections of Slides | real | 10-11 pt header/body text, below 12 pt; hard to read when projected, whatever the print intent. |
+| Pitchbook | C6 | 2 | To distinguish between s | real | 10-11 pt header/body text, below 12 pt; hard to read when projected, whatever the print intent. |
+| Pitchbook | C6 | 4 | Fiscal Year 2005 Annual | real | 10-11 pt header/body text, below 12 pt; hard to read when projected, whatever the print intent. |
+| Pitchbook | C6 | 4 | Market Risk | real | 10-11 pt header/body text, below 12 pt; hard to read when projected, whatever the print intent. |
+| Pitchbook | C6 | 4 | Fiscal Year 2004 | real | 10-11 pt header/body text, below 12 pt; hard to read when projected, whatever the print intent. |
+| Pitchbook | C6 | 5 | Market Distribution | real | 10-11 pt header/body text, below 12 pt; hard to read when projected, whatever the print intent. |
+| Pitchbook | C6 | 5 | 1st Year Sales Figures | real | 10-11 pt header/body text, below 12 pt; hard to read when projected, whatever the print intent. |
+| Pitchbook | C6 | 5 | Our perennial 3rd Quarte | real | 10-11 pt header/body text, below 12 pt; hard to read when projected, whatever the print intent. |
+| Pitchbook | C6 | 5 | Financial Summary | real | 10-11 pt header/body text, below 12 pt; hard to read when projected, whatever the print intent. |
+| Pitchbook | C6 | 6 | Market Share by Division | real | 10-11 pt header/body text, below 12 pt; hard to read when projected, whatever the print intent. |
+| Pitchbook | C6 | 6 | Organizational Structure | real | 10-11 pt header/body text, below 12 pt; hard to read when projected, whatever the print intent. |
+| Pitchbook | C6 | 6 | Business Process Model | real | 10-11 pt header/body text, below 12 pt; hard to read when projected, whatever the print intent. |
+| Pitchbook | C6 | 6 | Summary | real | 10-11 pt header/body text, below 12 pt; hard to read when projected, whatever the print intent. |
+| Pitchbook | C6 | 6 | This has been a pivotal | real | 10-11 pt header/body text, below 12 pt; hard to read when projected, whatever the print intent. |
+| Pitchbook | C7 | 2 | About the Template | real | Small bold white on tan header bar, 3.4:1 (needs 4.5); meant to be read, hard to read projected. |
+| Pitchbook | C7 | 2 | Customizing the Logo | real | Small bold white on tan header bar, 3.4:1 (needs 4.5); meant to be read, hard to read projected. |
+| Pitchbook | C7 | 2 | Sections of Slides | real | Small bold white on tan header bar, 3.4:1 (needs 4.5); meant to be read, hard to read projected. |
+| Pitchbook | C7 | 4 | Fiscal Year 2005 Annual | real | Small bold white on tan header bar, 3.4:1 (needs 4.5); meant to be read, hard to read projected. |
+| Pitchbook | C7 | 4 | Market Risk | real | Small bold white on tan header bar, 3.4:1 (needs 4.5); meant to be read, hard to read projected. |
+| Pitchbook | C7 | 4 | Fiscal Year 2004 | real | Small bold white on tan header bar, 3.4:1 (needs 4.5); meant to be read, hard to read projected. |
+| Pitchbook | C7 | 5 | Market Distribution | real | Small bold white on tan header bar, 3.4:1 (needs 4.5); meant to be read, hard to read projected. |
+| Pitchbook | C7 | 5 | 1st Year Sales Figures | real | Small bold white on tan header bar, 3.4:1 (needs 4.5); meant to be read, hard to read projected. |
+| Pitchbook | C7 | 5 | Financial Summary | real | Small bold white on tan header bar, 3.4:1 (needs 4.5); meant to be read, hard to read projected. |
+| Pitchbook | C7 | 6 | Market Share by Division | real | Small bold white on tan header bar, 3.4:1 (needs 4.5); meant to be read, hard to read projected. |
+| Pitchbook | C7 | 6 | Organizational Structure | real | Small bold white on tan header bar, 3.4:1 (needs 4.5); meant to be read, hard to read projected. |
+| Pitchbook | C7 | 6 | Business Process Model | real | Small bold white on tan header bar, 3.4:1 (needs 4.5); meant to be read, hard to read projected. |
+| Pitchbook | C7 | 6 | Summary | real | Small bold white on tan header bar, 3.4:1 (needs 4.5); meant to be read, hard to read projected. |
 | QuizShow | C7 | 8 | Distance | real | White label on amber button, 1.8:1; hard to read. |
 | QuizShow | C7 | 8 | Temperature | real | White label on amber button, 1.8:1; hard to read. |
 | QuizShow | C7 | 8 | Elapsed Time | real | White label on amber button, 1.8:1; hard to read. |
@@ -119,13 +119,13 @@ Pitchbook alone supplies 35 of the 70 visible findings (21 small-text, 12 contra
 | Training | C2 | 3 | Picture 11 | false alarm | Transparent swirl picture over the title; the text stays fully legible. |
 | Training | C2 | 5 | Picture 12 | false alarm | Transparent swirl picture over the title; the text stays fully legible. |
 | Training | C2 | 12 | Freeform 15 | false alarm | Arrow bounding box overlaps the "Get Experienced" box; the arrow curve itself does not touch the text. |
-| WidescreenPresentation | C6 | 8 | 16x9 | deliberate design | 10 pt "16x9"/"4x3" labels of an aspect-ratio test pattern. |
-| WidescreenPresentation | C6 | 8 | 4x3 | deliberate design | 10 pt "16x9"/"4x3" labels of an aspect-ratio test pattern. |
-| WidescreenPresentation | C7 | 1 | Tips and tools for creat | deliberate design | Large white title on teal, 2.9:1; legible, house style. |
-| WidescreenPresentation | C7 | 5 | Widescreen Pictures | deliberate design | Large white title on teal, 2.9:1; legible, house style. |
+| WidescreenPresentation | C6 | 8 | 16x9 | real | 10 pt "16x9"/"4x3" labels are meant to be read and are below 12 pt. |
+| WidescreenPresentation | C6 | 8 | 4x3 | real | 10 pt "16x9"/"4x3" labels are meant to be read and are below 12 pt. |
+| WidescreenPresentation | C7 | 1 | Tips and tools for creat | real | Large white title on teal, 2.9:1 (needs 3); meant to be read, marginal. |
+| WidescreenPresentation | C7 | 5 | Widescreen Pictures | real | Large white title on teal, 2.9:1 (needs 3); meant to be read, marginal. |
 | Candy | C7 | 2 | 2 | real | White "2" on light blue, 1.9:1; barely visible. |
-| Candy | C7 | 6 | 2 | deliberate design | Large bold purple number on amber, 2.9:1; legible step marker. |
-| Candy | C7 | 10 | 3 | deliberate design | Large bold purple number on amber, 2.9:1; legible step marker. |
+| Candy | C7 | 6 | 2 | real | Step number on amber, 2.9:1 (needs 3); meant to be read, marginal. |
+| Candy | C7 | 10 | 3 | real | Step number on amber, 2.9:1 (needs 3); meant to be read, marginal. |
 | Growing_Liberty | C7 | 2 | 01 | real | Pale green numerals on white, 1.9:1; faint. |
 | Growing_Liberty | C7 | 2 | 02 | real | Pale green numerals on white, 1.9:1; faint. |
 | Growing_Liberty | C7 | 2 | 03 | real | Pale green numerals on white, 1.9:1; faint. |
@@ -142,22 +142,24 @@ Pitchbook alone supplies 35 of the 70 visible findings (21 small-text, 12 contra
 
 ## Ruling: what changed, why, and what it costs if wrong
 
-Precision was far below 80%, so thresholds were changed, each test-first (the new test failed, then the change made it pass). Caveat: the changes were tuned on these same 29 templates, so the new figure is a fit to this sample, not an independent measurement. Re-check on real student decks before trusting it.
+**The rule (controller ruling).** C6 (small text) and C7 (contrast) measure whether the audience can read the text. That is true or false whatever the designer intended, so text that is deliberately small or low-contrast still counts as a real finding, unless it is not meant to be read at all (a placeholder prompt, a decorative watermark). "Deliberate design" stays not-real only for C1 and C2, where the position is the design. An earlier version of this document counted Pitchbook print-style text and some template colour schemes as deliberate design and loosened the C6 and C7 thresholds to match. That was wrong and is reverted: C7 stays visible below the WCAG need (4.5:1, or 3:1 for large text) and C6 stays visible below 12 pt.
+
+What was changed (each test-first): C6 ignores blank spacer lines and superscript ordinals, so a 6 pt "st" no longer sets the size of a heading; C2 is visible only from 15% coverage; C1 treats a textless autoshape cut by the slide edge as a minor design bleed. The first corrects measurement noise; the C1 and C2 changes are judgement calls tuned on this same sample. Caveat: the same reviewer (Claude) tuned the changes and judged the results, and the sample is professional templates, so the figures are not independent validation.
 
 | Check | Change | Why | Cost if wrong |
 |---|---|---|---|
-| C7 contrast (`contrast.py`) | Visible only when the ratio is below 2.5:1. From 2.5:1 up to the WCAG need (3 or 4.5) is now minor. | Every real contrast problem here was at or under 2.4:1. Bold white on tan (3.4:1) and large white on teal (2.9:1) read fine on screen. | Text at 2.5-4.4:1 (for example mid-grey on white) is no longer in the visible list; a sighted viewer might find it hard to read and the author would only see a minor note. |
-| C6 small text (`textsize.py`) | Visible below 10 pt (was 12). 10-12 pt is minor for any kind of text. Blank spacer spans are ignored. The size of an element is the smallest size carried by at least 10% of its characters, so a superscript "st" no longer makes a heading look 6 pt. | 10-11 pt is dense, not unreadable; the template itself says it is for print. 12 pt text rendered as 11.99. | 10-11.9 pt text on a projector may be too small and is now a minor note. A real tiny run shorter than 10% of an element (a 6 pt footnote mark) is missed. |
+| C7 contrast (`contrast.py`) | none (thresholds kept) | Low contrast is unreadable whoever chose it. | Template decks with house-style colours (Pitchbook, Widescreen, Candy, Growing Liberty) keep many visible findings that their designers intended. |
+| C6 small text (`textsize.py`) | Blank spacer spans ignored; element size = smallest size carried by at least 10% of its characters (superscript ordinals). Threshold stays 12 pt. | Measurement noise, not a threshold change. | A real tiny run shorter than 10% of an element (a 6 pt footnote mark) is missed. Print-style decks keep many visible findings. |
 | C2 covered content (`overlap.py`) | Visible only at 15% coverage or more. 5-15% is minor. | 5-6% overlaps of the Pitchbook logo area and an 11% swirl were not real. The seeded demo error is 19%, so it stays visible. | A picture covering up to 15% of a paragraph is a minor note, so a small overlap can be overlooked. |
 | C1 off the slide (`offslide.py`) | A textless autoshape cut by the slide edge is minor. Pictures and any shape with text keep their severity. | Yellow Idea's half-donut (5 findings) is a deliberate bleed. | A decorative-looking shape dragged half off the slide is only a minor note. |
 
-Not changed: the Training swirl (C1) is a picture, and a picture 37% off a corner is a real error in the existing tests, so geometry cannot tell them apart. Two Training C2 findings (a transparent picture, a freeform's bounding box) remain as known false alarms.
+Not changed: the Training swirl (C1) is a picture, and a picture 37% off a corner is a real error in the existing tests, so geometry cannot tell them apart. Two Training C2 findings (a transparent picture, a freeform's bounding box) remain as known false alarms. Contemporary Photo Album's caption is 12 pt rendered as 11.99, a false alarm at the 12 pt line; not tuned further.
 
 ## After the changes
 
 Every visible finding after the changes was one of the 70 judged above, so no new judging was needed.
 
-**Visible-tier precision: 21 / 24 = 88%** (real 21, deliberate design 1, false alarm 2). Target met.
+**Visible-tier precision: 58 / 62 = 94%** (real 58, deliberate design 1, false alarm 3). Target 80%: **met**.
 
 | Check | Visible | Real | Not real | Precision |
 |---|---|---|---|---|
@@ -165,9 +167,10 @@ Every visible finding after the changes was one of the 70 judged above, so no ne
 | C2 covered content | 2 | 0 | 2 | 0% |
 | C4 distorted picture | 2 | 2 | 0 | 100% |
 | C5 low resolution | 3 | 3 | 0 | 100% |
-| C7 low contrast | 16 | 16 | 0 | 100% |
+| C6 small text | 21 | 20 | 1 | 95% |
+| C7 low contrast | 33 | 33 | 0 | 100% |
 
-C1 and C2 have no real finding in this sample, so their per-check precision is 0%; their 3 remaining findings are the known false alarms (Training swirl, transparent picture, arrow bounding box).
+The 80% target is met.
 
 ### Per-deck counts, after the changes
 
@@ -176,9 +179,9 @@ C1 and C2 have no real finding in this sample, so their per-check precision is 0
 | Beehive | 0 | 4 |
 | Blue_Curve | 0 | 4 |
 | Blueprint_Plans | 0 | 4 |
-| Candy | 1 | 66 |
+| Candy | 3 | 64 |
 | ClassicPhotoAlbum | 4 | 3 |
-| ContemporaryPhotoAlbum | 3 | 5 |
+| ContemporaryPhotoAlbum | 4 | 4 |
 | DNA | 0 | 2 |
 | Focus | 0 | 11 |
 | Forestbird | 0 | 8 |
@@ -192,7 +195,7 @@ C1 and C2 have no real finding in this sample, so their per-check precision is 0
 | Nature_Illustration | 0 | 4 |
 | Pencil | 0 | 4 |
 | Piano | 0 | 4 |
-| Pitchbook | 0 | 36 |
+| Pitchbook | 31 | 5 |
 | Portfolio | 0 | 6 |
 | Progress | 0 | 8 |
 | QuizShow | 5 | 1 |
@@ -200,7 +203,7 @@ C1 and C2 have no real finding in this sample, so their per-check precision is 0
 | Training | 3 | 13 |
 | Vintage | 0 | 9 |
 | Vivid | 0 | 5 |
-| WidescreenPresentation | 0 | 9 |
+| WidescreenPresentation | 4 | 5 |
 | Yellow_Idea | 0 | 37 |
 
 ### Minor tier counts
@@ -212,9 +215,9 @@ C1 and C2 have no real finding in this sample, so their per-check precision is 0
 | C2 | 0 | 3 |
 | C4 | 2 | 2 |
 | C5 | 15 | 15 |
-| C6 | 2 | 23 |
-| C7 | 7 | 24 |
+| C6 | 2 | 2 |
+| C7 | 7 | 7 |
 | C9 | 6 | 6 |
-| Total | 347 | 393 |
+| Total | 347 | 355 |
 
 The minor tier is not judged here. C10 (empty placeholders, no title) is 315 of the minor findings, as expected for templates whose sample slides are empty. The rise in minor C1, C2, C6 and C7 is findings moved down from visible by the changes above.

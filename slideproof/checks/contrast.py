@@ -14,7 +14,6 @@ _BG_DISTANCE = 60     # RGB distance from the text colour for a pixel to count a
 _MIN_BG_PIXELS = 20   # fewer background pixels than this: measure the ring outside the box instead
 _RING_PX = 3          # width of that ring in pixels
 _SAME_COLOUR = 10     # ring this close to the text colour: no measurable difference, skip the span
-_VISIBLE_RATIO = 2.5  # at or above this (but below the need) the finding is minor
 _COVERED = 0.5        # a span at least this much under an opaque element above cannot be seen
 
 
@@ -125,10 +124,7 @@ def check_contrast(deck, render=None) -> list[Finding]:
             conf = "likely" if _over_picture(s, e, span) else "definite"
             # Footer, date and slide number: real failures, but template furniture the author
             # rarely chose, so they go in the minor list rather than crowd the visible one.
-            # Template check (2026-11-30): between _VISIBLE_RATIO and its need the text still
-            # reads for a sighted audience (white on tan 3.4:1), so that band is minor too.
-            severity = ("minor" if e.placeholder_type in FURNITURE_PLACEHOLDERS
-                        or ratio >= _VISIBLE_RATIO else "visible")
+            severity = "minor" if e.placeholder_type in FURNITURE_PLACEHOLDERS else "visible"
             out.append(Finding("C7", s.index, s.slide_id, (e.id,), severity, conf,
                                min(1.0, (need - ratio) / need),
                                {"ratio": floor(ratio * 10) / 10, "need": need}))
