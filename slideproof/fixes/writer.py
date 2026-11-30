@@ -17,6 +17,24 @@ def set_frame(prs, slide_id: int, shape_id: int, frame: Rect) -> None:
     raise KeyError(f"s{slide_id}-sh{shape_id}")
 
 
+def set_font(prs, slide_id: int, shape_id: int, font: str | None) -> None:
+    """Set the typeface of every run in a shape; None removes it so the theme font applies.
+
+    Size, bold and italic are left alone. Raises KeyError if the shape is not found."""
+    slide = prs.slides.get(slide_id)
+    if slide is None:
+        raise KeyError(f"slide {slide_id}")
+    for shape in slide.shapes:
+        if shape.shape_id == shape_id:
+            if not shape.has_text_frame:
+                raise KeyError(f"s{slide_id}-sh{shape_id}")
+            for para in shape.text_frame.paragraphs:
+                for run in para.runs:
+                    run.font.name = font   # None removes a:latin
+            return
+    raise KeyError(f"s{slide_id}-sh{shape_id}")
+
+
 def delete_shape(prs, slide_id: int, shape_id: int) -> None:
     """Remove a shape from a slide. Raises KeyError if the shape is not found."""
     slide = prs.slides.get(slide_id)

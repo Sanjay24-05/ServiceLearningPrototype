@@ -29,7 +29,8 @@ disclosure collapsed: Layout of slide 5
 heading level 2: Minor polish (2)
 heading level 3: Slide 5, "Budget": text box "Funded by local grants" uses Georgia, a font used almost nowhere else
 text: Text box "Funded by local grants", in the bottom centre, is set in Georgia. The rest of the presentation mainly uses the theme font, so this text will look out of place. Confidence: definite.
-text: No automatic fix for this one.
+text: Fix for this problem
+checkbox not checked: Change it to the theme font. Check the result.
 disclosure collapsed: Layout of slide 5
 heading level 3: Slide 8, "Thank you": empty text box was left on the slide
 text: Empty text box, in the bottom right, is invisible when presenting but gets in the way when you edit the slide. Confidence: definite.

@@ -21,7 +21,7 @@ def test_export_resolves_both_and_introduces_nothing(monkeypatch, tmp_path, demo
     a = analyse(demo_deck[0], tmp_path / "a")
     fixes = [f.fix for f in a.findings if f.fix]
     r = export_and_verify(a, fixes, tmp_path / "demo (checked).pptx", tmp_path / "v")
-    assert r.output.exists() and r.resolved == 4 and r.new_visible == 0 and not r.rolled_back
+    assert r.output.exists() and r.resolved == 5 and r.new_visible == 0 and not r.rolled_back
 
 
 def test_bad_fix_is_rolled_back(monkeypatch, tmp_path, demo_deck):

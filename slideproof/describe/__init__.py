@@ -37,6 +37,9 @@ def _fix_label(f: Finding, label: str | None) -> str | None:
         return "Move the title to the same position as on the other slides. Safe fix."
     if f.fix.kind == "F4":
         return f"Remove the {label}. Safe fix."
+    if f.fix.kind == "F5":
+        font = f.fix.params.get("font")
+        return f"Change it to {font or 'the theme font'}. Check the result."
     return None
 
 
@@ -59,6 +62,8 @@ def _change_log(f: Finding, label: str, el) -> str | None:
         return f"Slide {n}: the title moved to the same position as on the other slides."
     if f.fix.kind == "F4":
         return f"Slide {n}: an {label} was removed."
+    if f.fix.kind == "F5":
+        return f"Slide {n}: {label} now uses {f.fix.params.get('font') or 'the theme font'}."
     return None
 
 

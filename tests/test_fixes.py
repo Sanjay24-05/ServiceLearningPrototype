@@ -65,3 +65,20 @@ def test_delete_shape_missing_raises(demo_deck):
     prs = Presentation(demo_deck[0])
     with pytest.raises(KeyError):
         delete_shape(prs, prs.slides[0].slide_id, 99999)
+
+
+def test_set_font_keeps_size_bold_italic(tmp_path):
+    from pptx.util import Inches, Pt
+    from slideproof.fixes.writer import set_font
+    prs = Presentation()
+    s = prs.slides.add_slide(prs.slide_layouts[6])
+    tb = s.shapes.add_textbox(Inches(1), Inches(1), Inches(4), Inches(1))
+    r = tb.text_frame.paragraphs[0].add_run()
+    r.text = "hi"; r.font.name = "Georgia"; r.font.size = Pt(20); r.font.bold = True; r.font.italic = True
+    set_font(prs, s.slide_id, tb.shape_id, None)
+    assert r.font.name is None and r.font.size == Pt(20) and r.font.bold and r.font.italic
+    assert "latin" not in r._r.xml
+    set_font(prs, s.slide_id, tb.shape_id, "Arial")
+    assert r.font.name == "Arial"
+    with pytest.raises(KeyError):
+        set_font(prs, s.slide_id, 9999, None)

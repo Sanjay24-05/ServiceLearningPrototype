@@ -40,7 +40,7 @@ def test_full_flow_demo_deck(client, demo_deck):
     assert r.status_code == 303
     wait_done(client, run_id)
     res = client.get(f"/runs/{run_id}/result").text
-    assert "4 fixes applied. 4 problems resolved. 0 new problems among the problems this version checks." in res
+    assert "5 fixes applied. 5 problems resolved. 0 new problems among the problems this version checks." in res
     d = client.get(f"/runs/{run_id}/download")
     assert d.status_code == 200
     assert ("filename*=utf-8''demo%20%28checked%29.pptx"
