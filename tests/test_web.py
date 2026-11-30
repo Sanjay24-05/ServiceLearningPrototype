@@ -34,7 +34,7 @@ def test_full_flow_demo_deck(client, demo_deck):
     assert len(re.findall(r'type="checkbox"[^>]*\schecked', rep)) == 4
     assert "LibreOffice is not installed" in rep
     assert "(s)" not in rep
-    fixes = re.findall(r'value="(F\d:[^"]+)"', rep)
+    fixes = re.findall(r'value="(F\d:[^"]+)"', rep)  # every offered fix, including unticked confirm fixes
     r = client.post(f"/runs/{run_id}/export", data={"fix": fixes},
                     follow_redirects=False)
     assert r.status_code == 303

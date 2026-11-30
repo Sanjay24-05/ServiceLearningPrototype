@@ -23,7 +23,7 @@ def _apply_frame(prs, slide_id, shape_id, f):
 
 
 def _apply_font(prs, slide_id, shape_id, f):
-    set_font(prs, slide_id, shape_id, f.params["font"])
+    set_font(prs, slide_id, shape_id, f.params["font"], f.params["from"])
 
 
 # One handler per fix kind; add F6 and F7 here.

@@ -53,6 +53,6 @@ def check_fonts(deck, render=None) -> list[Finding]:
     target = None if main == THEME else main   # None: drop the explicit font, the theme applies
     return [Finding("C9", s.index, s.slide_id, (e.id,), "minor", "definite",
                     1 - chars[f] / total, {"font": f, "main_font": main_name},
-                    Fix("F5", "confirm", e.id, {"font": target})
+                    Fix("F5", "confirm", e.id, {"font": target, "from": f})
                     if e.fixable and e.group_id is None else None)
             for s, e, f in uses if f in stray]

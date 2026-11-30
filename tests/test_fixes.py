@@ -75,10 +75,10 @@ def test_set_font_keeps_size_bold_italic(tmp_path):
     tb = s.shapes.add_textbox(Inches(1), Inches(1), Inches(4), Inches(1))
     r = tb.text_frame.paragraphs[0].add_run()
     r.text = "hi"; r.font.name = "Georgia"; r.font.size = Pt(20); r.font.bold = True; r.font.italic = True
-    set_font(prs, s.slide_id, tb.shape_id, None)
+    set_font(prs, s.slide_id, tb.shape_id, None, "Georgia")
     assert r.font.name is None and r.font.size == Pt(20) and r.font.bold and r.font.italic
     assert "latin" not in r._r.xml
-    set_font(prs, s.slide_id, tb.shape_id, "Arial")
+    set_font(prs, s.slide_id, tb.shape_id, "Arial", None)  # from None: runs with no explicit font
     assert r.font.name == "Arial"
     with pytest.raises(KeyError):
-        set_font(prs, s.slide_id, 9999, None)
+        set_font(prs, s.slide_id, 9999, None, "Georgia")
