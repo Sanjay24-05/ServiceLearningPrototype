@@ -82,3 +82,39 @@ def test_set_font_keeps_size_bold_italic(tmp_path):
     assert r.font.name == "Arial"
     with pytest.raises(KeyError):
         set_font(prs, s.slide_id, 9999, None, "Georgia")
+
+
+def test_set_paragraph_sizes_per_paragraph():
+    from pptx.util import Inches, Pt
+    from slideproof.fixes.writer import set_paragraph_sizes
+    prs = Presentation()
+    s = prs.slides.add_slide(prs.slide_layouts[6])
+    tb = s.shapes.add_textbox(Inches(1), Inches(1), Inches(4), Inches(1))
+    tf = tb.text_frame
+    tf.text = "one"
+    p2 = tf.add_paragraph()
+    for t in ("two a", "two b"):
+        r = p2.add_run(); r.text = t; r.font.size = Pt(30); r.font.bold = True
+    set_paragraph_sizes(prs, s.slide_id, tb.shape_id, [19, 15.5])
+    assert [r.font.size for r in tf.paragraphs[0].runs] == [Pt(19)]
+    assert [r.font.size for r in tf.paragraphs[1].runs] == [Pt(15.5)] * 2
+    assert tf.paragraphs[1].runs[0].font.bold
+    with pytest.raises(KeyError):
+        set_paragraph_sizes(prs, s.slide_id, 9999, [12])
+    with pytest.raises(KeyError):
+        set_paragraph_sizes(prs, 99999, tb.shape_id, [12])
+
+
+def test_f7_copy(tiny_deck):
+    from slideproof.describe import describe
+    from slideproof.findings import Finding, Fix
+    from slideproof.loader import load_deck
+    deck = load_deck(tiny_deck([{"kind": "textbox", "name": "box", "x": 1, "y": 1, "w": 4, "h": 2,
+                                 "text": "Lots"}]))
+    el = deck.slides[0].elements[0]
+    f = Finding("C3", 1, el.slide_id, (el.id,), "visible", "likely", 0.2,
+                {"edge": "bottom", "amount": 0.2}, Fix("F7", "confirm", el.id, {"sizes": [19.0, 16.0]}))
+    d = describe(f, deck)
+    assert d.fix_label == "Make the text smaller to fit (down to 16 point). Check the result."
+    assert d.change_log.startswith("Slide 1: text in ") and d.change_log.endswith(
+        " made smaller to fit its box (now 16 point).")

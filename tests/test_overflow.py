@@ -231,3 +231,75 @@ def test_estimated_text_extent_is_not_clipped_to_the_box(tiny_deck):
     box = deck.slides[0].elements[0]
     assert estimated_text_extent(box).bottom > box.frame.bottom
     assert content_box(box)[0].bottom <= box.frame.bottom  # the content box stays clipped
+
+
+def _sized_deck(tiny_deck, size):
+    from pptx.util import Pt
+    path = _set_body(tiny_deck([
+        {"kind": "textbox", "name": "box", "x": 1, "y": 1, "w": 4, "h": 2, "text": "Lots of text"}]))
+    prs = Presentation(str(path))
+    for sh in prs.slides[0].shapes:
+        for r in sh.text_frame.paragraphs[0].runs:
+            r.font.size = Pt(size)
+    prs.save(path)
+    return load_deck(path)
+
+
+def _bottom_render(deck, make_render, drop):
+    # text runs `drop` in below the 2 in tall box, so amount = drop / 2
+    return _with_spans(deck, make_render([[]]), {"box": [(1.1, 1.1, 3.0, 0.4), (1.1, 3.0 + drop - 0.4, 3.0, 0.4)]})
+
+
+def test_f7_offered_for_bottom_overflow(tiny_deck, make_render):
+    deck = _sized_deck(tiny_deck, 24)
+    (f,) = check_overflow(deck, _bottom_render(deck, make_render, 0.4))
+    assert f.measurements["amount"] == pytest.approx(0.2, abs=0.01)
+    assert f.fix.kind == "F7" and f.fix.safety == "confirm"
+    assert f.fix.element_id == deck.slides[0].elements[0].id
+    assert f.fix.params == {"sizes": [19.0]}
+
+
+def test_f7_none_when_size_would_drop_below_14(tiny_deck, make_render):
+    deck = _sized_deck(tiny_deck, 16)
+    (f,) = check_overflow(deck, _bottom_render(deck, make_render, 1.0))
+    assert f.fix is None
+
+
+def test_f7_none_for_right_edge(tiny_deck, make_render):
+    deck = _sized_deck(tiny_deck, 24)
+    render = _with_spans(deck, make_render([[]]), {"box": [(1.1, 1.1, 5.9, 0.4)]})
+    (f,) = check_overflow(deck, render)
+    assert f.measurements["edge"] == "right" and f.fix is None
+
+
+def test_f7_none_when_grouped_or_not_fixable(tiny_deck, make_render):
+    import dataclasses
+    deck = _sized_deck(tiny_deck, 24)
+    render = _bottom_render(deck, make_render, 0.4)
+    e = deck.slides[0].elements[0]
+    e.group_id = "g1"
+    assert check_overflow(deck, render)[0].fix is None
+    e.group_id = None
+    e.fixable = False
+    assert check_overflow(deck, render)[0].fix is None
+
+
+def test_f7_unknown_size_counts_as_18(tiny_deck, make_render):
+    deck = _box_deck(tiny_deck)
+    deck.slides[0].elements[0].paragraphs = [(12, None)]
+    (f,) = check_overflow(deck, _bottom_render(deck, make_render, 0.2))
+    assert f.fix.params == {"sizes": [15.0]}  # floor(18 * 0.95 / 1.1)
+
+
+@pytest.mark.soffice
+def test_demo_slide6_f7(demo_deck, tmp_path):
+    from slideproof.analysis import analyse
+    from slideproof.verify import export_and_verify
+    orig = analyse(demo_deck[0], tmp_path / "run")
+    (f,) = [x for x in orig.findings if x.check_id == "C3" and x.slide_index == 6]
+    assert f.fix is not None and f.fix.kind == "F7"
+    print("F7", f.measurements, f.fix.params)
+    ex = export_and_verify(orig, [f.fix], tmp_path / "out.pptx", tmp_path / "ver")
+    print("F7 outcome", [x.fix_id for x in ex.applied], [(x.fix_id, w) for x, w in ex.rolled_back])
+    assert ex.applied == [f.fix] and not ex.rolled_back
+    assert not any(x.key == f.key for x in ex.final.findings)

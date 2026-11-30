@@ -1,6 +1,8 @@
 """Low-level shape edits on an open python-pptx Presentation."""
 from __future__ import annotations
 
+from pptx.util import Pt
+
 from slideproof.units import Rect
 
 
@@ -33,6 +35,23 @@ def set_font(prs, slide_id: int, shape_id: int, font: str | None,
                 for run in para.runs:
                     if run.font.name == from_font:
                         run.font.name = font   # None removes a:latin
+            return
+    raise KeyError(f"s{slide_id}-sh{shape_id}")
+
+
+def set_paragraph_sizes(prs, slide_id: int, shape_id: int, sizes: list[float]) -> None:
+    """Set every run in paragraph i of a shape to sizes[i] points. Raises KeyError if the shape
+    is not found."""
+    slide = prs.slides.get(slide_id)
+    if slide is None:
+        raise KeyError(f"slide {slide_id}")
+    for shape in slide.shapes:
+        if shape.shape_id == shape_id:
+            if not shape.has_text_frame:
+                raise KeyError(f"s{slide_id}-sh{shape_id}")
+            for para, size in zip(shape.text_frame.paragraphs, sizes):
+                for run in para.runs:
+                    run.font.size = Pt(size)
             return
     raise KeyError(f"s{slide_id}-sh{shape_id}")
 

@@ -1,12 +1,26 @@
 """C3: rendered text runs past the bottom or right of its box (spec §7.1)."""
 from __future__ import annotations
 
+import math
+
 from slideproof.checks.content import estimated_text_extent, span_union
 from slideproof.checks.overlap import hidden_ids
-from slideproof.findings import Finding
+from slideproof.findings import Finding, Fix
 
 _TOLERANCE = 91440  # 0.1 in: smaller overflows are font-substitution noise (Review Focus 1)
+_MIN_PT = 14        # F7 never shrinks text below this size
 _AT_EDGE = 12700    # 1 pt: rendered text this close to the slide edge may be cut off there
+
+
+def _shrink_fix(e, amount: float) -> Fix | None:
+    """F7: one new size per paragraph that brings the text to 95% of the box height."""
+    if not e.fixable or e.group_id is not None or not e.paragraphs:
+        return None
+    scale = 0.95 / (1 + amount)
+    sizes = [float(math.floor((size or 18) * scale)) for _, size in e.paragraphs]
+    if min(sizes) < _MIN_PT:
+        return None
+    return Fix("F7", "confirm", e.id, {"sizes": sizes})
 
 
 def check_overflow(deck, render=None) -> list[Finding]:
@@ -49,6 +63,7 @@ def check_overflow(deck, render=None) -> list[Finding]:
                 edge, amount = "bottom", below / f.h
             else:
                 edge, amount = "right", right / f.w
+            fix = _shrink_fix(e, amount) if edge == "bottom" else None
             out.append(Finding("C3", s.index, s.slide_id, (e.id,), "visible", "likely",
-                               min(1.0, amount), {"edge": edge, "amount": amount}))
+                               min(1.0, amount), {"edge": edge, "amount": amount}, fix))
     return out

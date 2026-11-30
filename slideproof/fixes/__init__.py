@@ -8,7 +8,7 @@ from pathlib import Path
 from pptx import Presentation
 
 from slideproof.findings import Fix
-from slideproof.fixes.writer import delete_shape, set_font, set_frame
+from slideproof.fixes.writer import delete_shape, set_font, set_frame, set_paragraph_sizes
 from slideproof.units import Rect
 
 FIX_ORDER = ["F4", "F5", "F3", "F2", "F1", "F7", "F6"]
@@ -26,9 +26,13 @@ def _apply_font(prs, slide_id, shape_id, f):
     set_font(prs, slide_id, shape_id, f.params["font"], f.params["from"])
 
 
-# One handler per fix kind; add F6 and F7 here.
+def _apply_sizes(prs, slide_id, shape_id, f):
+    set_paragraph_sizes(prs, slide_id, shape_id, f.params["sizes"])
+
+
+# One handler per fix kind; add F6 here.
 _HANDLERS = {"F1": _apply_frame, "F2": _apply_frame, "F3": _apply_frame,
-             "F4": _apply_delete, "F5": _apply_font}
+             "F4": _apply_delete, "F5": _apply_font, "F7": _apply_sizes}
 _SUPPORTED = tuple(_HANDLERS)
 _ID = re.compile(r"^s(\d+)-sh(\d+)$")
 
