@@ -81,27 +81,3 @@ def test_c1_picture_37_percent_off_corner_is_visible_with_f1(tiny_deck):
 def test_c1_full_width_banner_bleeding_off_top_not_flagged(tiny_deck):
     deck = load_deck(tiny_deck([_pic("banner", 0, -0.5, 13.333, 1.5)]))
     assert not [f for f in run_checks(deck, None) if f.check_id == "C1"]
-
-
-def _shape_deck(tmp_path, text, x=8.0):
-    from pptx import Presentation
-    from pptx.enum.shapes import MSO_SHAPE
-    from pptx.util import Inches
-    prs = Presentation()
-    prs.slide_width, prs.slide_height = Inches(10), Inches(7.5)
-    s = prs.slides.add_slide(prs.slide_layouts[6])
-    sh = s.shapes.add_shape(MSO_SHAPE.OVAL, Inches(x), Inches(2), Inches(4), Inches(3))
-    if text:
-        sh.text_frame.text = text
-    p = tmp_path / "shape.pptx"
-    prs.save(p)
-    return load_deck(p)
-
-
-def test_c1_textless_shape_cut_by_edge_is_minor_but_shape_with_text_is_visible(tmp_path):
-    # Template check (2026-11-30): artwork drawn as a shape and cut by the slide edge (Yellow Idea's
-    # half-donut) is a design bleed. A shape that carries text, or a picture, keeps its severity.
-    (art,) = [f for f in run_checks(_shape_deck(tmp_path, None), None) if f.check_id == "C1"]
-    assert art.severity == "minor" and abs(art.measurements["outside"] - 0.5) < 0.01
-    (labelled,) = [f for f in run_checks(_shape_deck(tmp_path, "Budget"), None) if f.check_id == "C1"]
-    assert labelled.severity == "visible"

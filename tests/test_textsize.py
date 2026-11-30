@@ -145,19 +145,14 @@ def test_blank_spans_do_not_count(tiny_deck, make_render):
     assert check_textsize(deck, render) == []
 
 
-def test_superscript_ordinals_do_not_set_the_size(tiny_deck, make_render):
-    # Pitchbook "1st Year Sales Figures": the 6 pt "st" is 2 of 20 characters. The size of the
-    # text is the smallest size carried by at least a tenth of it; a 6 pt run that long still counts.
+def test_short_small_line_under_big_text_stays_visible(tiny_deck, make_render):
+    # A real 8 pt source line (12 characters) under 200 characters of 18 pt text is still reported.
     from slideproof.render.pdf import RenderedSpan
     from slideproof.units import Rect
     deck = _three_boxes(tiny_deck)
     box = Rect(inches(1), inches(1), inches(1), inches(0.3))
-
-    def run(text, size):
-        return RenderedSpan(text, box, "A", size, (0, 0, 0))
     render = make_render([[]])
-    first = deck.slides[0].elements[0].id
-    render.linked = {first: [run("1", 20), run("st", 6), run(" Year Sales Figures", 20)]}
-    assert check_textsize(deck, render) == []
-    render.linked = {first: [run("1", 20), run("st Year", 6), run(" Sales Figures", 20)]}
-    assert [f.severity for f in check_textsize(deck, render)] == ["visible"]
+    render.linked = {deck.slides[0].elements[0].id: [RenderedSpan("x" * 200, box, "A", 18, (0, 0, 0)),
+                                                     RenderedSpan("Source: ABC.", box, "A", 8, (0, 0, 0))]}
+    (f,) = check_textsize(deck, render)
+    assert f.severity == "visible" and f.measurements == {"size": 8}

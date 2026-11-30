@@ -50,10 +50,6 @@ def check_offslide(deck, render=None) -> list[Finding]:
                 continue  # empty text boxes belong to C10 (stray objects)
             has_text = bool(e.text and e.text.strip())
             severity = "visible" if outside >= 0.10 or text_cut else "minor"
-            if not has_text and e.kind == "shape":
-                # Template check (2026-11-30): artwork drawn as a shape and cut by the edge is
-                # a design bleed (Yellow Idea's half-donut). Pictures keep their severity.
-                severity = "minor"
             if not has_text and e.kind in ("picture", "shape"):
                 # Deliberate bleed: backgrounds, banners, full-width strips.
                 if b.w >= 0.9 * slide.w or b.h >= 0.9 * slide.h:

@@ -10,20 +10,6 @@ from slideproof.findings import Finding
 _BODY_KINDS = ("body", "textbox")
 _VISIBLE_PT = 12
 _MINOR_PT = 18
-_MIN_SHARE = 0.1    # a size must carry this share of the characters to count
-
-
-def _text_size(spans) -> float | None:
-    """The smallest size carried by at least a tenth of the element's text. Blank spacer lines
-    show nothing, and a superscript ordinal ("1st") must not make a whole heading look tiny."""
-    counted = sorted((x.size_pt, len(x.text.strip())) for x in spans if x.text.strip())
-    total = sum(n for _, n in counted)
-    seen = 0
-    for size, n in counted:
-        seen += n
-        if seen >= _MIN_SHARE * total:
-            return size
-    return None
 
 
 def check_textsize(deck, render=None) -> list[Finding]:
@@ -36,9 +22,10 @@ def check_textsize(deck, render=None) -> list[Finding]:
             spans = render.linked.get(e.id)
             if not spans or e.placeholder_type in _EXEMPT or e.id in hidden:
                 continue
-            size = _text_size(spans)
-            if size is None:
+            sizes = [x.size_pt for x in spans if x.text.strip()]  # blank spacer lines show nothing
+            if not sizes:
                 continue
+            size = min(sizes)
             if size < _VISIBLE_PT:
                 severity = "visible"
             elif size < _MINOR_PT and e.kind in _BODY_KINDS:

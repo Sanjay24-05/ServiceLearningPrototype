@@ -4,7 +4,8 @@ Converts the Microsoft .potx and LibreOffice .otp templates to .pptx in a temp f
 Slide Proof with rendering, and writes one contact sheet per visible finding (slide PNG with
 the finding's box outlined in red) plus findings.csv. Output goes to the folder given as the
 first argument (default: a temp folder). Nothing is downloaded.
-Usage: python tools/check_installed_decks.py [OUT_DIR]
+Usage: python tools/check_installed_decks.py [OUT_DIR] [--clean]
+--clean deletes the output folder when done (the summary line is printed first).
 """
 from __future__ import annotations
 
@@ -36,12 +37,18 @@ def convert(out: Path) -> tuple[list[Path], list[str]]:
     work = out / "src"
     work.mkdir(parents=True, exist_ok=True)
     for p in srcs:
-        shutil.copy(p, work)
-    subprocess.run([str(soffice), "--headless", "--norestore",
-                    f"-env:UserInstallation={(out / 'lo').as_uri()}",
-                    "--convert-to", "pptx", "--outdir", str(work),
-                    *[str(work / p.name) for p in srcs]],
-                   capture_output=True, timeout=1200)
+        shutil.copyfile(p, work / p.name)
+    proc = subprocess.Popen([str(soffice), "--headless", "--norestore",
+                             f"-env:UserInstallation={(out / 'lo').as_uri()}",
+                             "--convert-to", "pptx", "--outdir", str(work),
+                             *[str(work / p.name) for p in srcs]],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    try:
+        proc.communicate(timeout=1200)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        _, err = proc.communicate()
+        print("soffice timed out after 1200 s; its stderr:" + chr(10) + (err or ""), file=sys.stderr)
     ok, failed = [], []
     for p in srcs:
         r = work / f"{p.stem}.pptx"
@@ -50,7 +57,9 @@ def convert(out: Path) -> tuple[list[Path], list[str]]:
 
 
 def main() -> None:
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.mkdtemp(prefix="tplcheck"))
+    args = [a for a in sys.argv[1:] if a != "--clean"]
+    clean = "--clean" in sys.argv[1:]
+    out = Path(args[0]) if args else Path(tempfile.mkdtemp(prefix="tplcheck"))
     out.mkdir(parents=True, exist_ok=True)
     sheets = out / "sheets"
     sheets.mkdir(exist_ok=True)
@@ -86,6 +95,9 @@ def main() -> None:
         w.writerows(rows)
     (out / "failed.txt").write_text("\n".join(map(str, failed)), encoding="utf-8")
     print(f"decks={len(decks)} findings={len(rows)} failed={failed} out={out}")
+    if clean:
+        shutil.rmtree(out, ignore_errors=True)
+        print(f"deleted {out}")
 
 
 if __name__ == "__main__":
