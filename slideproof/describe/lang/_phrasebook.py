@@ -303,11 +303,14 @@ def make(P: dict) -> dict:
     def rolled_reason(reason: str) -> str:
         return P["rolled"].get(reason, reason)
 
+    def conf_word(word: str) -> str:
+        return P["conf"].get(word, word)
+
     return {
         "COPY": COPY, "GROUPED": GROUPED, "FALLBACK": FALLBACK,
         "INTENT_GROUPED": P["intent_grouped"], "intent_sentence": intent_sentence,
         "marked_sentence": marked_sentence, "fix_label": fix_label, "change_log": change_log,
         "grid_location": grid_location, "element_label": element_label, "slide_map": slide_map,
         "slide_prefix": slide_prefix, "compare_alt": compare_alt,
-        "CENTRED_SUFFIX": LOG["F2_centred"], "rolled_reason": rolled_reason,
+        "CENTRED_SUFFIX": LOG["F2_centred"], "rolled_reason": rolled_reason, "conf_word": conf_word,
     }

@@ -108,11 +108,12 @@ def describe(finding: Finding, deck, intentional: bool = False,
     if grouped:
         c = f.measurements["grouped"]
         h, fl = L.GROUPED.get(f.check_id, L.FALLBACK)
-        headline, full = h.format(c=c, conf=f.confidence), fl.format(c=c, conf=f.confidence)
+        conf = L.conf_word(f.confidence)
+        headline, full = h.format(c=c, conf=conf), fl.format(c=c, conf=conf)
     elif f.check_id in L.COPY:
         headline, full = L.COPY[f.check_id](f, Ctx(deck, _slide_of(deck, n), el, label, loc, L))
     else:
-        headline, full = L.FALLBACK[0], L.FALLBACK[1].format(conf=f.confidence)
+        headline, full = L.FALLBACK[0], L.FALLBACK[1].format(conf=L.conf_word(f.confidence))
 
     if marked:
         full = f"{full} {L.marked_sentence()}"

@@ -8,7 +8,7 @@ from importlib import import_module
 # Every language module must define these names.
 API = ("COPY", "GROUPED", "FALLBACK", "INTENT_GROUPED", "intent_sentence", "marked_sentence",
        "fix_label", "change_log", "grid_location", "element_label", "slide_map", "slide_prefix",
-       "compare_alt", "CENTRED_SUFFIX", "rolled_reason")
+       "compare_alt", "CENTRED_SUFFIX", "rolled_reason", "conf_word")
 
 
 def module(code: str):

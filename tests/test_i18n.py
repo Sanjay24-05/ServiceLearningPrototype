@@ -211,3 +211,83 @@ def test_every_demo_finding_describes_in_the_language(code, demo_deck):
     assert _leftover_english(L.intent_sentence({"intent_p": 0.93, "intent_repeats": 5,
                                                 "intent_reasons": ["repeats", "edges", "span",
                                                                    "no_text", "behind", "layout"]})) == []
+
+
+# --- every kind of finding, fix and message, in every regional language ------------------------
+def _synthetic(deck):
+    """One finding per check variant and fix kind, built on the demo deck's elements."""
+    from dataclasses import replace as _r
+    from slideproof.findings import Finding, Fix
+    s3 = deck.slides[2]
+    pic = next(e for e in s3.elements if e.kind == "picture")
+    txt = next(e for e in s3.elements if e.kind in ("body", "textbox") and (e.text or "").strip())
+    fr = pic.frame.as_list()
+    narrower = [fr[0], fr[1], fr[2] // 2, fr[3]]
+
+    def F(check, ids, m, sev="visible", conf="definite", fix=None):
+        return Finding(check, 3, s3.slide_id, ids, sev, conf, 0.5, m, fix)
+    out = [
+        F("C1", (pic.id,), {"edges": {"right": 0.2, "top": 0.1}}, fix=Fix("F1", "safe", pic.id, {"frame": fr, "scaled": True})),
+        F("C1", (pic.id,), {"edges": {"left": 0.5}}, fix=Fix("F1", "safe", pic.id, {"frame": fr})),
+        F("C2", (pic.id, txt.id), {"coverage": 0.95, "lower_is_text": True}, conf="likely",
+          fix=Fix("F6", "confirm", pic.id, {"frame": fr, "scale": 0.8, "reshaped": True})),
+        F("C2", (pic.id, txt.id), {"coverage": 0.1, "lower_is_text": False},
+          fix=Fix("F6", "confirm", pic.id, {"frame": fr, "scale": 1.0})),
+        F("C3", (txt.id,), {"edge": "bottom", "amount": 0.2}, conf="likely",
+          fix=Fix("F7", "confirm", txt.id, {"sizes": [16.0] * len(txt.paragraphs)})),
+        F("C3", (txt.id,), {"edge": "right", "amount": 1.5}, conf="likely"),
+        F("C4", (pic.id,), {"ratio": 1.6, "direction": "wide"}, fix=Fix("F2", "safe", pic.id, {"frame": narrower})),
+        F("C4", (pic.id,), {"ratio": 1.6, "direction": "tall"}, fix=Fix("F2", "safe", pic.id, {"frame": fr})),
+        F("C5", (pic.id,), {"dpi": 50}),
+        F("C6", (txt.id,), {"size": 10}), F("C6", (txt.id,), {"size": 14}, sev="minor"),
+        F("C7", (txt.id,), {"ratio": 1.9, "need": 4.5}, conf="likely"),
+        F("C8", (txt.id,), {"dx": 0, "dy": 700000, "others": 6}, fix=Fix("F3", "safe", txt.id, {"frame": fr})),
+        F("C8", (txt.id,), {"dx": -50000, "dy": 0, "others": 1}),
+        F("C9", (txt.id,), {"font": "Georgia", "main_font": "Arial"}, sev="minor",
+          fix=Fix("F5", "confirm", txt.id, {"font": "Arial", "from": "Georgia"})),
+        F("C9", (txt.id,), {"font": "Georgia", "main_font": "the theme font"}, sev="minor",
+          fix=Fix("F5", "confirm", txt.id, {"font": None, "from": "Georgia"})),
+        F("C11", (pic.id, txt.id), {"coverage": 0.97}, conf="likely"),
+        F("C99", (txt.id,), {}),
+    ]
+    for kind in ("empty", "no_title", "offslide_title", "tiny", "off"):
+        for sev in ("visible", "minor"):
+            out.append(F("C10", (txt.id,), {"kind": kind}, sev=sev, fix=Fix("F4", "safe", txt.id, {})))
+    grouped = [_r(f, measurements={"grouped": 7}, fix=None) for f in out[:17] + out[-1:]]
+    intent = [_r(f, measurements={**f.measurements, "intent_p": 0.93, "intent_repeats": 5,
+                                  "intent_reasons": ["repeats", "edges", "span", "no_text", "behind",
+                                                     "layout"]}) for f in out[:3]]
+    return out, grouped, intent
+
+
+@pytest.mark.parametrize("code", sorted(REGIONAL))
+def test_every_kind_of_finding_and_fix_reads_in_the_language(code, demo_deck):
+    from slideproof.describe import describe
+    from slideproof.describe.lang import module
+    from slideproof.loader import load_deck
+    deck = load_deck(demo_deck[0])
+    out, grouped, intent = _synthetic(deck)
+    assert len(grouped) > 10
+    texts = []
+    for f in out:
+        d = describe(f, deck, lang=code)
+        texts += [d.headline, d.full, d.short, d.fix_label or "", d.change_log or "",
+                  describe(f, deck, marked=True, lang=code).full]
+    for f in grouped:
+        texts += [describe(f, deck, lang=code).full, describe(f, deck, intentional=True, lang=code).full]
+    for f in intent:
+        texts.append(describe(f, deck, intentional=True, lang=code).full)
+    L = module(code)
+    texts += [L.rolled_reason("the problem was still there after the fix"),
+              L.rolled_reason("it caused a new problem"),
+              L.compare_alt(3, [describe(out[0], deck, lang=code).change_log])]
+    for s in texts:
+        assert _leftover_english(s) == [], s
+        assert "definite" not in s and "likely" not in s, s
+
+
+@pytest.mark.parametrize("code", sorted(REGIONAL))
+def test_progress_messages_read_in_the_language(code):
+    from slideproof.i18n import fmt
+    msg = fmt(code, ("progress_copy", {"inner": ("progress_checking_slide", {"i": 3, "n": 8})}))
+    assert "3" in msg and "8" in msg and _leftover_english(msg) == []

@@ -63,3 +63,24 @@ def test_download_is_utf8_with_bom_and_crlf(client, demo_deck):
 
 def test_unknown_run_text_report_is_404(client):
     assert client.get("/runs/nope/report.txt").status_code == 404
+
+
+def test_text_report_carries_the_notes_shown_on_the_page(monkeypatch, tmp_path, demo_deck):
+    a = _analysis(monkeypatch, tmp_path, demo_deck)
+    text = text_report(a, "en", coverage="", notes=["NOTE ONE", "NOTE TWO"],
+                       rolled=["Couldn't safely fix: x. Reason: y."])
+    assert "NOTE ONE" in text and "NOTE TWO" in text
+    assert text.index("NOTE ONE") < text.index("Visible problems")
+    assert "Couldn't safely fix: x. Reason: y." in text
+
+
+def test_downloaded_text_includes_the_skipped_note(client, demo_deck):
+    with open(demo_deck[0], "rb") as fh:
+        r = client.post("/check", files={"file": ("demo_deck.pptx", fh.read())}, follow_redirects=False)
+    run_id = r.headers["location"].split("/")[2]
+    for _ in range(300):
+        if client.get(f"/runs/{run_id}/status").json()["state"] != "working":
+            break
+        time.sleep(0.1)
+    body = client.get(f"/runs/{run_id}/report.txt").content.decode("utf-8-sig")
+    assert "checks were skipped because LibreOffice is not installed" in body

@@ -39,5 +39,9 @@ _ROLLED = {"the problem was still there after the fix": "the problem was still t
            "it caused a new problem": "it caused a new problem"}
 
 
+def conf_word(conf: str) -> str:
+    return conf
+
+
 def rolled_reason(reason: str) -> str:
     return _ROLLED.get(reason, reason)

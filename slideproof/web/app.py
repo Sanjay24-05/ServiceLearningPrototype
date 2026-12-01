@@ -216,10 +216,19 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         if run is None or run.analysis is None:
             return error(request, EXPIRED, 404)
         lang = lang_of(request)
-        changes = ([line for _, line in change_lines(run, run.export, lang)]
-                   if run.export is not None else None)
-        body = text_report(run.analysis, lang, frozenset(tuple(run.marked)),
-                           coverage_text(lang), changes)
+        an, ex = run.analysis, run.export
+        changes = [line for _, line in change_lines(run, ex, lang)] if ex is not None else None
+        rolled = None
+        if ex is not None:
+            findings = {f.fix.fix_id: f for f in an.findings if f.fix}
+            L = lang_module(lang)
+            rolled = [t(lang, "rolled_item",
+                        headline=describe(findings[fx.fix_id], an.deck, lang=lang).headline,
+                        reason=L.rolled_reason(why)) for fx, why in ex.rolled_back]
+        notes = [unchecked_sentence(an.deck, lang), skipped_note(an, lang),
+                 t(lang, "intent_unavailable") if an.intent_note else None]
+        body = text_report(an, lang, frozenset(tuple(run.marked)), coverage_text(lang), changes,
+                           notes, rolled)
         name = f"{Path(run.filename).stem} report ({lang}).txt"
         return Response(body.replace("\n", "\r\n").encode("utf-8-sig"),
                         media_type="text/plain; charset=utf-8",
