@@ -138,6 +138,8 @@ UI: dict = {
     "about_fixes_p": ("Fixes are only applied to a copy of your file, never the original. After fixing, "
                       "Slide Proof checks the copy again and undoes any fix that did not work or that "
                       "caused a new visible problem for that object."),
+    "about_voice_h": 'Hearing Slide Proof in your language',
+    "about_voice_p": "Slide Proof marks each page with its language, and NVDA switches voice automatically. The voice must know the language: NVDA's built-in eSpeak NG voice speaks Kannada, Tamil and Malayalam. To choose it, press NVDA+Ctrl+S and pick eSpeak NG. Automatic language switching is in NVDA's speech settings and is on by default.",
     "about_privacy_h": "Your privacy",
     "about_privacy_p": ("Your file stays on this computer. Nothing is uploaded to the internet, and files "
                         "from earlier sessions are deleted each time Slide Proof starts."),

@@ -422,7 +422,7 @@ Marking a finding as intentional and fixing the overlap on slide 3 (F6) join the
 - Smarter re-layout (multi-object rearrangement)
 - Packaged installer for participants' own computers (PyInstaller + bundled LibreOffice and fonts, launcher that works with a screen reader)
 - Word and Excel (same idea, needs its own research)
-- Natural voices for Kannada, Malayalam and Tamil in NVDA
+- ~~Natural voices for Kannada, Malayalam and Tamil in NVDA~~ Replaced by regional-language output: Slide Proof speaks Kannada, Tamil and Malayalam (drafts awaiting native review) and NVDA reads it with eSpeak NG. See docs/testing/2026-12-01-regional-languages.md. A more natural voice for these languages remains future work.
 
 ## 13. Assumptions to validate with the community
 

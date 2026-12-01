@@ -125,7 +125,7 @@ def test_english_descriptions_unchanged_through_the_language_module(demo_deck):
 import pytest  # noqa: E402
 
 REGIONAL = {"kn": (0x0C80, 0x0CFF), "ta": (0x0B80, 0x0BFF), "ml": (0x0D00, 0x0D7F)}
-ALLOWED_ASCII = {"Slide", "Proof", "NVDA", "LibreOffice", "PowerPoint", "pptx", "SOFFICE_PATH"}
+ALLOWED_ASCII = {"Slide", "Proof", "NVDA", "LibreOffice", "PowerPoint", "pptx", "SOFFICE_PATH", "eSpeak", "Ctrl"}
 
 
 def _visible_text(html: str) -> str:
