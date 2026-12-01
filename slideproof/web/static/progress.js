@@ -13,7 +13,7 @@
     p.textContent = message;
     var a = document.createElement("a");
     a.href = "/";
-    a.textContent = "Check another file";
+    a.textContent = script.getAttribute("data-check-another") || "Check another file";
     var q = document.createElement("p");
     q.appendChild(a);
     status.parentNode.insertBefore(p, status.nextSibling);

@@ -1,6 +1,8 @@
 """In-memory run store, background jobs and startup checks."""
 from __future__ import annotations
 
+from slideproof.i18n import t
+
 import os
 import shutil
 import threading
@@ -128,12 +130,10 @@ def _font_dirs() -> list[Path]:
     return dirs
 
 
-def startup_check() -> list[str]:
+def startup_check(lang: str = "en") -> list[str]:
     problems: list[str] = []
     if find_soffice() is None:
-        problems.append(
-            "LibreOffice was not found. Text overflow, contrast and text size checks "
-            "will be skipped. Install LibreOffice 7.6 or later, or set SOFFICE_PATH.")
+        problems.append(t(lang, "lo_missing"))
     names: list[str] = []
     for d in _font_dirs():
         try:
@@ -142,6 +142,5 @@ def startup_check() -> list[str]:
             pass
     for prefix, label in _FONTS:
         if not any(n.lower().startswith(prefix.lower()) for n in names):
-            problems.append(f"The {label} font is not installed; text "
-                            "measurements may be less accurate.")
+            problems.append(t(lang, "font_missing", label=label))
     return problems

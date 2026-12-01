@@ -1,21 +1,28 @@
 {% extends "base.html" %}
-{% block title %}Check slide layout – Slide Proof{% endblock %}
+{% block title %}{{ t(lang, "index_title") }}{% endblock %}
 {% block content %}
-<h1>Check slide layout</h1>
-<p>Your file stays on this computer. Nothing is uploaded to the internet.</p>
+<h1>{{ t(lang, "index_h1") }}</h1>
+<p>{{ t(lang, "privacy_line") }}</p>
 {% if problems %}
-<h2>Before you start</h2>
+<h2>{{ t(lang, "before_start") }}</h2>
 <ul>
 {% for p in problems %}<li>{{ p }}</li>
 {% endfor %}</ul>
 {% endif %}
 <form method="post" action="/check" enctype="multipart/form-data">
-<label for="file">PowerPoint file (.pptx)</label>
+<label for="file">{{ t(lang, "file_label") }}</label>
 <input id="file" name="file" type="file" accept=".pptx">
-<button>Check slides</button>
+<button>{{ t(lang, "check_button") }}</button>
 </form>
-<h2>No file to hand?</h2>
+<h2>{{ t(lang, "no_file") }}</h2>
 <form method="post" action="/demo">
-<button>Try the demo presentation</button>
+<button>{{ t(lang, "demo_button") }}</button>
+</form>
+<form method="get" action="/">
+<label for="lang">{{ t(lang, "language_label") }}</label>
+<select name="lang" id="lang">
+{% for code, name in langs.items() %}<option value="{{ code }}" lang="{{ code }}"{% if code == lang %} selected{% endif %}>{{ name }}</option>
+{% endfor %}</select>
+<button>{{ t(lang, "language_button") }}</button>
 </form>
 {% endblock %}

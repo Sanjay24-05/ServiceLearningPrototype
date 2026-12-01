@@ -15,10 +15,11 @@ from slideproof.prioritise import prioritise
 from slideproof.demo_deck import build_demo_deck
 from slideproof.describe import describe
 from slideproof.describe.layout_map import slide_map
-from slideproof.describe.coverage import (INTENT_COVERAGE, cannot_check_sentence, checked_sentence,
+from slideproof.describe.coverage import (cannot_check_sentence, checked_sentence,
                                           checks_run_items, not_checked_sentence, plural,
                                           unchecked_sentence)
 from slideproof.fixes import FIX_ORDER
+from slideproof.i18n import COOKIE, LANGS, resolve_lang, t, t_html
 from slideproof.verify import export_and_verify
 from slideproof.web import compare
 from slideproof.web.runs import Run, RunStore, startup_check
@@ -36,12 +37,21 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
     store = RunStore(Path(runs_root))
     templates = Jinja2Templates(directory=str(HERE / "templates"))
     templates.env.filters["plural"] = plural
+    templates.env.globals["t"] = t_html
+    templates.env.globals["langs"] = LANGS
     app.mount("/static", StaticFiles(directory=str(HERE / "static")),
               name="static")
 
+    def lang_of(request: Request) -> str:
+        return resolve_lang(request.query_params.get("lang"), request.cookies.get(COOKIE))
+
     def page(request: Request, name: str, status: int = 200, **ctx):
-        return templates.TemplateResponse(request, name, ctx,
+        lang = lang_of(request)
+        resp = templates.TemplateResponse(request, name, {"lang": lang, **ctx},
                                           status_code=status)
+        if request.query_params.get("lang") in LANGS:
+            resp.set_cookie(COOKIE, lang, max_age=365 * 24 * 3600, path="/", samesite="lax")
+        return resp
 
     def error(request: Request, message: str, status: int = 400):
         return page(request, "error.html", status, message=message)
@@ -52,15 +62,15 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         except KeyError:
             return None
 
-    def items(run: Run, findings, intentional: bool = False) -> list[dict]:
+    def items(run: Run, findings, intentional: bool = False, lang: str = "en") -> list[dict]:
         deck = run.analysis.deck
         out = []
         for f in findings:
             user = f.id in run.marked
             d = describe(f, deck, intentional, user)
-            t = deck.slides[f.slide_index - 1].title_text
-            title = (f'Slide {f.slide_index}, "{t}": {d.headline}' if t
-                     else f"Slide {f.slide_index}: {d.headline}")
+            st = deck.slides[f.slide_index - 1].title_text
+            title = (t(lang, "finding_title_named", n=f.slide_index, title=st, headline=d.headline)
+                     if st else t(lang, "finding_title", n=f.slide_index, headline=d.headline))
             out.append({"f": f, "d": d, "title": title,
                         "layout": slide_map(deck.slides[f.slide_index - 1], deck),
                         "preticked": not intentional,
@@ -99,14 +109,15 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
 
     @app.get("/")
     def index(request: Request):
-        return page(request, "index.html", problems=startup_check())
+        return page(request, "index.html", problems=startup_check(lang_of(request)))
 
     @app.get("/about")
     def about(request: Request):
-        return page(request, "about.html", checks=checks_run_items(),
-                    not_checked=not_checked_sentence(),
+        lang = lang_of(request)
+        return page(request, "about.html", checks=checks_run_items(lang),
+                    not_checked=not_checked_sentence(lang),
                     accuracy=intent.accuracy(),
-                    cannot_check=cannot_check_sentence())
+                    cannot_check=cannot_check_sentence(lang))
 
     @app.post("/check")
     async def check(request: Request):
@@ -171,14 +182,18 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         an = run.analysis
         rep = prioritise(an.findings, len(an.deck.slides), intent.threshold(),
                          frozenset(tuple(run.marked)))
+        lang = lang_of(request)
+        coverage = checked_sentence(lang)
+        if intent.available():
+            coverage += " " + t(lang, "intent_coverage")
         return page(request, "report.html", run=run, rep=rep,
                     note=run.analysis.skipped_note,
                     intent_note=run.analysis.intent_note,
-                    coverage=checked_sentence() + (f" {INTENT_COVERAGE}" if intent.available() else ""),
-                    unchecked=unchecked_sentence(run.analysis.deck),
-                    visible=items(run, rep.visible),
-                    minor=items(run, rep.minor),
-                    intentional=items(run, rep.intentional, True))
+                    coverage=coverage,
+                    unchecked=unchecked_sentence(run.analysis.deck, lang),
+                    visible=items(run, rep.visible, lang=lang),
+                    minor=items(run, rep.minor, lang=lang),
+                    intentional=items(run, rep.intentional, True, lang))
 
     def _mark(run_id: str, finding_id: str, request: Request, on: bool):
         run = find(run_id)

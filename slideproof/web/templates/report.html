@@ -8,19 +8,19 @@
 <h3 id="{{ it.f.id }}" tabindex="-1">{{ it.title }}</h3>
 <p>{{ it.d.full }}</p>
 {% if it.f.fix and not it.marked %}
-<fieldset><legend>Fix for this problem</legend>
+<fieldset><legend>{{ t(lang, "fix_legend") }}</legend>
 <input type="checkbox" name="fix" value="{{ it.f.fix.fix_id }}" id="fix-{{ it.f.id }}"{% if it.preticked and it.f.fix.safety == "safe" %} checked{% endif %}>
 <label for="fix-{{ it.f.id }}">{{ it.d.fix_label }}</label>
 </fieldset>
 {% elif not it.f.fix %}
-<p>No automatic fix for this one.</p>
+<p>{{ t(lang, "no_fix") }}</p>
 {% endif %}
 {% if it.marked %}
-<button form="mark-{{ it.f.id }}" aria-describedby="{{ it.f.id }}">Move back to the main list</button>
+<button form="mark-{{ it.f.id }}" aria-describedby="{{ it.f.id }}">{{ t(lang, "unmark_button") }}</button>
 {% elif it.markable %}
-<button form="mark-{{ it.f.id }}" aria-describedby="{{ it.f.id }}">Mark as intentional</button>
+<button form="mark-{{ it.f.id }}" aria-describedby="{{ it.f.id }}">{{ t(lang, "mark_button") }}</button>
 {% endif %}
-<details><summary>Layout of slide {{ it.f.slide_index }}</summary>
+<details><summary>{{ t(lang, "layout_of", n=it.f.slide_index) }}</summary>
 <ol>
 {% for line in it.layout %}<li>{{ line }}</li>
 {% endfor %}</ol>
@@ -28,37 +28,30 @@
 </section>
 {% endfor %}
 {% endmacro %}
-{% block title %}{{ run.filename }} – {{ v|plural("visible problem") }} – Slide Proof{% endblock %}
+{% block title %}{{ t(lang, "report_title", name=run.filename, v=v) }}{% endblock %}
 {% block content %}
-<h1 tabindex="-1" id="top">Report for {{ run.filename }}</h1>
-{% set tail = ", " ~ k ~ " probably intentional" if k else "" %}
-{% if v == 0 and m == 0 and k == 0 %}
-<p>{{ rep.slides_checked|plural("slide") }} checked. No problems found. {{ coverage }}</p>
-{% elif v == 0 %}
-<p>{{ rep.slides_checked|plural("slide") }} checked. No visible problems. {{ m }} minor{{ tail }}. {{ coverage }}</p>
-{% else %}
-<p>{{ rep.slides_checked|plural("slide") }} checked. {{ v|plural("visible problem") }} on {{ rep.slides_with_visible|plural("slide") }}, {{ m }} minor{{ tail }}. {{ coverage }}</p>
-{% endif %}
+<h1 tabindex="-1" id="top">{{ t(lang, "report_h1", name=run.filename) }}</h1>
+<p>{{ t(lang, "summary", slides=rep.slides_checked, v=v, m=m, k=k, sv=rep.slides_with_visible, coverage=coverage) }}</p>
 {% if unchecked %}<p>{{ unchecked }}</p>{% endif %}
 {% if note %}<p>{{ note }}</p>{% endif %}
 {% if intent_note %}<p>{{ intent_note }}</p>{% endif %}
 <form method="post" action="/runs/{{ run.id }}/export">
 {% if v %}
-<h2>Visible problems ({{ v }})</h2>
+<h2>{{ t(lang, "visible_h", n=v) }}</h2>
 {{ finding_list(visible) }}
 {% endif %}
 {% if m %}
-<h2>Minor polish ({{ m }})</h2>
+<h2>{{ t(lang, "minor_h", n=m) }}</h2>
 {{ finding_list(minor) }}
 {% endif %}
 {% if k %}
-<h2>Probably intentional ({{ k }})</h2>
-<p>These were marked as intentional, by you or by Slide Proof's model. Check them if you are unsure.</p>
+<h2>{{ t(lang, "intentional_h", n=k) }}</h2>
+<p>{{ t(lang, "intentional_intro") }}</p>
 {{ finding_list(intentional) }}
 {% endif %}
-<h2>Apply fixes</h2>
-<p>Selected fixes are applied to a copy. Your original file is not changed.</p>
-<button>Create corrected copy</button>
+<h2>{{ t(lang, "apply_h") }}</h2>
+<p>{{ t(lang, "apply_p") }}</p>
+<button>{{ t(lang, "create_copy") }}</button>
 </form>
 {% for it in visible + minor + intentional %}{% if it.marked or it.markable %}
 <form id="mark-{{ it.f.id }}" method="post" action="/runs/{{ run.id }}/{{ 'unmark' if it.marked else 'mark' }}/{{ it.f.id }}"></form>
