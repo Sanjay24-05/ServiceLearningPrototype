@@ -34,13 +34,13 @@ def test_full_flow_demo_deck(client, demo_deck):
     assert len(re.findall(r'type="checkbox"[^>]*\schecked', rep)) == 4
     assert "LibreOffice is not installed" in rep
     assert "(s)" not in rep
-    fixes = re.findall(r'value="(F\d:[^"]+)"', rep)
+    fixes = re.findall(r'value="(F\d:[^"]+)"', rep)  # every offered fix, including unticked confirm fixes
     r = client.post(f"/runs/{run_id}/export", data={"fix": fixes},
                     follow_redirects=False)
     assert r.status_code == 303
     wait_done(client, run_id)
     res = client.get(f"/runs/{run_id}/result").text
-    assert "4 fixes applied. 4 problems resolved. 0 new problems among the problems this version checks." in res
+    assert "6 fixes applied. 6 problems resolved. 0 new problems among the problems this version checks." in res
     d = client.get(f"/runs/{run_id}/download")
     assert d.status_code == 200
     assert ("filename*=utf-8''demo%20%28checked%29.pptx"
@@ -299,7 +299,7 @@ def _logo_run(client, tmp_path):
 def test_report_shows_probably_intentional_section(client, tmp_path):
     run_id, rep = _logo_run(client, tmp_path)
     assert "<h2>Probably intentional (6)</h2>" in rep
-    assert ("<p>Slide Proof's model thinks these look like deliberate design. "
+    assert ("<p>These were marked as intentional, by you or by Slide Proof's model. "
             "Check them if you are unsure.</p>") in rep
     assert re.search(r"Probably intentional \(\d+% sure\): the same object appears in the same "
                      r"place on 5 other slides and it runs along the edge of the slide like a "
@@ -384,3 +384,187 @@ def test_startup_note_names_the_skipped_checks(monkeypatch, tmp_path):
     (note,) = [p for p in runs.startup_check() if p.startswith("LibreOffice")]
     assert note == ("LibreOffice was not found. Text overflow, contrast and text size checks "
                     "will be skipped. Install LibreOffice 7.6 or later, or set SOFFICE_PATH.")
+
+
+def _first_mark_target(rep):
+    return re.search(r'<button form="mark-([^"]+)"[^>]*>Mark as intentional', rep).group(1)
+
+
+def test_mark_moves_finding_and_unmark_restores(client, demo_deck):
+    run_id = upload(client, "demo.pptx", demo_deck[0].read_bytes())
+    wait_done(client, run_id)
+    rep = client.get(f"/runs/{run_id}/report").text
+    assert "probably intentional" not in rep
+    assert '>Mark as intentional</button>' in rep
+    fid = _first_mark_target(rep)
+    r = client.post(f"/runs/{run_id}/mark/{fid}", follow_redirects=False)
+    assert r.status_code == 303
+    assert r.headers["location"] == f"/runs/{run_id}/report#{fid}"
+    again = client.post(f"/runs/{run_id}/mark/{fid}", follow_redirects=False)
+    assert again.status_code == 303
+    rep2 = client.get(f"/runs/{run_id}/report").text
+    assert "1 probably intentional" in rep2
+    assert "You marked this as intentional." in rep2
+    assert f'action="/runs/{run_id}/unmark/{fid}"' in rep2
+    assert "Move back to the main list" in rep2
+    assert f'action="/runs/{run_id}/mark/{fid}"' not in rep2
+    sec = rep2[rep2.index(f'aria-labelledby="{fid}"'):]
+    sec = sec[:sec.index("</section>")]
+    assert not re.search(r'type="checkbox"[^>]*\schecked', sec)
+    assert f'<h3 id="{fid}" tabindex="-1">' in rep2
+    client.post(f"/runs/{run_id}/unmark/{fid}", follow_redirects=False)
+    rep3 = client.get(f"/runs/{run_id}/report").text
+    assert "probably intentional" not in rep3
+    assert f'action="/runs/{run_id}/mark/{fid}"' in rep3
+
+
+def test_mark_unknown_ids_404(client, demo_deck):
+    assert client.post("/runs/nope/mark/x", follow_redirects=False).status_code == 404
+    run_id = upload(client, "demo.pptx", demo_deck[0].read_bytes())
+    wait_done(client, run_id)
+    assert client.post(f"/runs/{run_id}/mark/nope", follow_redirects=False).status_code == 404
+    assert client.post(f"/runs/{run_id}/unmark/nope", follow_redirects=False).status_code == 404
+
+
+def test_export_ignores_fix_of_marked_finding(client, demo_deck):
+    run_id = upload(client, "demo.pptx", demo_deck[0].read_bytes())
+    wait_done(client, run_id)
+    rep = client.get(f"/runs/{run_id}/report").text
+    fid = None
+    for m in re.finditer(r'<section aria-labelledby="([^"]+)">(.*?)</section>', rep, re.S):
+        fx = re.search(r'name="fix" value="(F\d:[^"]+)"', m.group(2))
+        if fx and ">Mark as intentional<" in m.group(2):
+            fid, fix = m.group(1), fx.group(1)
+            break
+    assert fid
+    client.post(f"/runs/{run_id}/mark/{fid}", follow_redirects=False)
+    r = client.post(f"/runs/{run_id}/export", data={"fix": [fix]})
+    assert r.status_code == 200 and "No fixes were selected" in r.text
+
+
+def _marked_report(client, demo_deck):
+    run_id = upload(client, "demo.pptx", demo_deck[0].read_bytes())
+    wait_done(client, run_id)
+    rep = client.get(f"/runs/{run_id}/report").text
+    fid = _first_mark_target(rep)
+    client.post(f"/runs/{run_id}/mark/{fid}", follow_redirects=False)
+    return run_id, fid, client.get(f"/runs/{run_id}/report").text
+
+
+def test_focus_script_comes_after_the_headings(client, demo_deck):
+    run_id, fid, rep = _marked_report(client, demo_deck)
+    assert rep.rindex("<script>") > rep.rindex("<h3")
+    assert "try" in rep[rep.rindex("<script>"):]
+
+
+def test_mark_buttons_do_not_belong_to_export_form(client, demo_deck):
+    run_id, fid, rep = _marked_report(client, demo_deck)
+    buttons = re.findall(r"<button[^>]*>[^<]*</button>", rep)
+    for b in buttons:
+        if "Create corrected copy" in b:
+            assert " form=" not in b
+        else:
+            m = re.search(r' form="(mark-[^"]+)"', b)
+            assert m, b
+            assert f'<form id="{m.group(1)}" method="post"' in rep
+            assert f'aria-describedby="' in b
+    assert [b for b in buttons if " form=" not in b][0].endswith("Create corrected copy</button>")
+    assert f'aria-describedby="{fid}"' in rep
+
+
+def test_mark_ignores_grouped_and_model_moved_ids(client, tmp_path):
+    run_id, rep = _logo_run(client, tmp_path)
+    fid = re.search(r'<h3 id="([^"]+)"', rep).group(1)  # moved by the model
+    r = client.post(f"/runs/{run_id}/mark/{fid}", follow_redirects=False)
+    assert r.status_code == 303
+    rep2 = client.get(f"/runs/{run_id}/report").text
+    assert "You marked this as intentional." not in rep2
+
+
+def test_mark_after_export_clears_stale_result(client, demo_deck):
+    run_id, rep = full_flow(client, demo_deck, "demo.pptx")
+    fid = _first_mark_target(rep)
+    client.post(f"/runs/{run_id}/mark/{fid}", follow_redirects=False)
+    assert client.get(f"/runs/{run_id}/download").status_code == 404
+
+
+def _capture_export(monkeypatch):
+    import slideproof.web.app as webapp
+    from slideproof.verify import ExportResult
+    got = []
+
+    def fake(original, selected, *a, **k):
+        got.append([f.fix_id for f in selected])
+        return ExportResult(None, [], [], 0, 0, None)
+    monkeypatch.setattr(webapp, "export_and_verify", fake)
+    return got
+
+
+def test_marked_finding_has_no_fix_checkbox_in_report(client, demo_deck):
+    run_id, fid, rep = _marked_report(client, demo_deck)
+    sec = rep[rep.index(f'aria-labelledby="{fid}"'):]
+    sec = sec[:sec.index("</section>")]
+    assert 'name="fix"' not in sec and "No automatic fix" not in sec
+    assert "Move back to the main list" in sec
+
+
+def test_export_drops_every_fix_of_marked_findings(client, demo_deck, monkeypatch):
+    got = _capture_export(monkeypatch)
+    run_id = upload(client, "demo.pptx", demo_deck[0].read_bytes())
+    wait_done(client, run_id)
+    all_fixes = _fixes_of(client, run_id)
+    rep = client.get(f"/runs/{run_id}/report").text
+    fid = _first_mark_target(rep)
+    sec = rep[rep.index(f'aria-labelledby="{fid}"'):]
+    marked_fix = re.search(r'name="fix" value="(F\d:[^"]+)"', sec[:sec.index("</section>")])
+    client.post(f"/runs/{run_id}/mark/{fid}", follow_redirects=False)
+    client.post(f"/runs/{run_id}/export", data={"fix": all_fixes})
+    wait_done(client, run_id)
+    if marked_fix:
+        assert got and marked_fix.group(1) not in got[0]
+
+
+def _reshape_deck(tmp_path):
+    from io import BytesIO
+    from PIL import Image
+    from pptx import Presentation
+    from pptx.util import Inches
+    prs = Presentation()
+    s = prs.slides.add_slide(prs.slide_layouts[6])
+    tb = s.shapes.add_textbox(Inches(0.5), Inches(1), Inches(7), Inches(4.5))
+    tb.text_frame.word_wrap = True
+    tb.text_frame.text = "\n".join(["Bullet point with enough words to fill the box"] * 6)
+    buf = BytesIO()
+    Image.new("RGB", (400, 300), (200, 30, 30)).save(buf, "PNG")
+    buf.seek(0)
+    s.shapes.add_picture(buf, Inches(0.5), Inches(2.5), Inches(7), Inches(2))
+    p = tmp_path / "d.pptx"
+    prs.save(str(p))
+    return p
+
+
+def test_export_drops_reshaping_f6_when_c4_marked(client, tmp_path, monkeypatch):
+    got = _capture_export(monkeypatch)
+    p = _reshape_deck(tmp_path)
+    run_id = upload(client, "d.pptx", p.read_bytes())
+    wait_done(client, run_id)
+    rep = client.get(f"/runs/{run_id}/report").text
+    fixes = _fixes_of(client, run_id)
+    assert any(f.startswith("F6:") for f in fixes) and any(f.startswith("F2:") for f in fixes)
+    c4 = re.search(r'<button form="mark-(C4-[^"]+)"', rep).group(1)
+    client.post(f"/runs/{run_id}/mark/{c4}", follow_redirects=False)
+    r = client.post(f"/runs/{run_id}/export", data={"fix": fixes})
+    assert "No fixes were selected" in r.text and not got
+
+
+def test_change_log_order_and_no_centred_with_f6(client, tmp_path):
+    p = _reshape_deck(tmp_path)
+    run_id = upload(client, "d.pptx", p.read_bytes())
+    wait_done(client, run_id)
+    fixes = _fixes_of(client, run_id)
+    assert any(f.startswith("F6:") for f in fixes) and any(f.startswith("F2:") for f in fixes)
+    client.post(f"/runs/{run_id}/export", data={"fix": fixes})
+    wait_done(client, run_id)
+    res = client.get(f"/runs/{run_id}/result").text
+    assert "restored to its natural shape" in res
+    assert "still centred" not in res

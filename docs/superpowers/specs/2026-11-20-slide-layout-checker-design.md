@@ -23,7 +23,7 @@ Existing tools work in the opposite direction:
 
 ## 2. Target users and pain points
 
-**Primary users:** fully blind people (including those with light perception only) who use a computer mainly through a screen reader, NVDA or JAWS on Windows, and who make or edit presentations for school or work. Examples: students submitting coursework decks, office workers, teachers, self-advocates giving talks.
+**Primary users:** fully blind people (including those with light perception only) who use a computer mainly through a screen reader, NVDA on Windows (NVDA only: it is free, JAWS is paid), and who make or edit presentations for school or work. Examples: students submitting coursework decks, office workers, teachers, self-advocates giving talks.
 
 **Pain points:**
 
@@ -71,7 +71,7 @@ A **local, one-shot checker**. The author opens a .pptx file in a small web app 
 
 | Option | Trade-off | Decision |
 |---|---|---|
-| **Local web app (Python server on localhost + semantic HTML in the user's browser)** | Browsers are the best-supported surface for NVDA and JAWS (browse mode, heading navigation). Plain HTML gives accessibility almost for free. Easy to demo | **Chosen** |
+| **Local web app (Python server on localhost + semantic HTML in the user's browser)** | Browsers are the best-supported surface for screen readers such as NVDA (browse mode, heading navigation). Plain HTML gives accessibility almost for free. Easy to demo | **Chosen** |
 | wxPython desktop app | Good native accessibility (NVDA itself uses wxPython), but harder to make rich, navigable reports | Rejected |
 | Command line + HTML report | Simplest, but a weaker experience and harder to apply fixes interactively | Kept as a developer and test entry point only |
 
@@ -97,7 +97,7 @@ A **local, one-shot checker**. The author opens a .pptx file in a small web app 
 | Tests | `pytest`; `axe-core` via Playwright for automated accessibility checks of the report page | |
 | Fonts bundled or required | Carlito (metric-compatible with Calibri), Caladea (Cambria), Liberation Sans/Serif (Arial/Times New Roman) | Makes LibreOffice line-breaking match PowerPoint for the most common fonts |
 
-The prototype runs on Windows (the primary environment for NVDA and JAWS). It should also work on macOS and Linux, but that is not tested.
+The prototype runs on Windows (the primary environment for NVDA). It should also work on macOS and Linux, but that is not tested.
 
 ### 5.1a Deployment (decided)
 
@@ -106,7 +106,7 @@ The prototype runs on Windows (the primary environment for NVDA and JAWS). It sh
   - Python 3.11+ in a virtual environment (`pip install -r requirements.txt`).
   - LibreOffice 7.6+ installed normally. The app finds `soffice.exe` in its standard install path, or through a `SOFFICE_PATH` environment variable.
   - The Carlito, Caladea and Liberation fonts installed for the user.
-  - NVDA (free). For testing, JAWS in its 40-minute demo mode.
+  - NVDA (free).
 - **Start-up:** `python -m slideproof` starts the server on `127.0.0.1` only (never on the network) and opens the default browser at the start page. A start-up check reports any missing dependency in plain text in the console and on the start page.
 - **Consequence:** setup polish and dependency detection are developer-grade, not consumer-grade. Packaging (for example PyInstaller with bundled LibreOffice) is listed under Future work (§12.3).
 
@@ -302,7 +302,7 @@ h2  Apply fixes
   button "Create corrected copy"
 ```
 
-- **Heading navigation is the main way to move around:** H for the next finding, 2 for the next tier, and the NVDA/JAWS headings list for an overview.
+- **Heading navigation is the main way to move around:** H for the next finding, 2 for the next tier, and the NVDA headings list for an overview.
 - Checkboxes for **safe** fixes are pre-checked and for **confirm** fixes unchecked. Each label says which kind it is.
 - The "Layout of slide N" disclosure gives a text map of the slide so the user can build a mental model.
 - No `aria-live` spam, no auto-advancing content, no timeouts.
@@ -313,7 +313,7 @@ h2  Apply fixes
 
 ### 8.3 Screen-reader compatibility
 
-- **Test matrix (must pass):** NVDA (latest) + Firefox, NVDA + Chrome, JAWS (latest; the 40-minute demo mode is enough for testing) + Chrome, JAWS + Edge. Smoke test with Windows Narrator + Edge.
+- **Test matrix (must pass):** NVDA (latest) + Edge, NVDA + Chrome, NVDA + Firefox. JAWS dropped: paid software. The HTML is standard, so JAWS should work, but it is untested. NVDA help: https://www.nvaccess.org/files/nvda/documentation/userGuide.html.
 - **Per-release script:** reach every finding by H; operate every control by keyboard alone (Tab, Space, Enter); hear the status updates; land on the report `<h1>` after processing; confirm no unlabelled controls. Plus automated axe-core tests (zero serious or critical violations).
 
 ## 9. Safe corrections and export
@@ -328,7 +328,7 @@ h2  Apply fixes
 | F4 Remove empty element | C10 (empty text box, no fill or outline) | **safe** | Delete the shape element from the slide XML |
 | F5 Use the deck's main font | C9 | confirm | Set the font name of the affected runs to the deck's dominant family; keep size and bold/italic |
 | F6 Resolve overlap | C2, C11 | confirm | Search for a placement of the **upper** element (or the smaller one if it isn't a background or label) that (a) stays on the slide, (b) overlaps no other element's **content box** (§7.1), and (c) minimises movement. Candidates: positions on a 0.1-inch grid, and the same positions scaled to 90/80/70% size. Pick the lowest cost = displacement + 2 × size reduction. If nothing qualifies, offer no fix and advise instead |
-| F7 Fit text | C3 | confirm | Turn on "shrink text on overflow" (`normAutofit`) for the text frame. If the re-render still overflows, reduce font size in 1-pt steps down to a floor of 14 pt; otherwise give advice only ("too much text for this box; consider splitting the slide") |
+| F7 Fit text | C3 | confirm | Reduce the font size in 1-pt steps down to a floor of 14 pt, re-rendering each time. No autofit (`normAutofit`), because LibreOffice cannot confirm it. If the text still overflows at 14 pt, give advice only ("too much text for this box; consider splitting the slide") |
 | — | C5, C6, C7 | advice only | Explain the problem and what to change; no automatic fix in the MVP |
 
 ### 9.2 Workflow
@@ -384,7 +384,7 @@ Marking a finding as intentional and fixing the overlap on slide 3 (F6) join the
 | Linking spans to shapes is ambiguous (repeated text, overlapping boxes) | Overflow or contrast finding attached to the wrong element | Containment + text matching + z-order; when ambiguous, downgrade to "likely" and name both candidates |
 | Charts, SmartArt and tables are opaque | Internal problems not detected | State the limitation in the report ("The contents of charts and diagrams are not checked") |
 | Overlap fix makes the layout worse | Harms trust | Confirm-only; verification re-check; automatic rollback; original never modified |
-| NVDA and JAWS behave differently | Inconsistent experience | Plain semantic HTML, minimal ARIA, test matrix (§8.3) |
+| Screen readers and browsers behave differently | Inconsistent experience | Plain semantic HTML, minimal ARIA, test matrix (§8.3) |
 | Speed of rendering large decks | Long waits | Progress status; geometry results first if needed; limit of 100 slides |
 | `.ppt`, `.odp` and Google Slides | Unsupported input | Clear message; Google Slides users download as .pptx (documented) |
 | **No validation with real users yet** | The design may miss real needs | Assumptions list (§13); community validation plan; design built to change |
@@ -403,7 +403,7 @@ Marking a finding as intentional and fixing the overlap on slide 3 (F6) join the
 - Screen-reader HTML report with heading structure, per-slide text map, fix selection, and "Mark as intentional" within a run (§7.2)
 - Fixes F1–F4 (safe) and F5–F7 (confirm), with corrected-copy export, verification re-check and rollback
 - Demo deck generator + ground truth + precision/recall test
-- Tested with NVDA + JAWS (§8.3)
+- Tested with NVDA (§8.3)
 
 ### 12.2 Should-have (only if on schedule)
 
@@ -421,6 +421,8 @@ Marking a finding as intentional and fixing the overlap on slide 3 (F6) join the
 - Image content checks using ML (cropped faces, blurry photos)
 - Smarter re-layout (multi-object rearrangement)
 - Packaged installer for participants' own computers (PyInstaller + bundled LibreOffice and fonts, launcher that works with a screen reader)
+- Word and Excel (same idea, needs its own research)
+- Natural voices for Kannada, Malayalam and Tamil in NVDA
 
 ## 13. Assumptions to validate with the community
 
@@ -452,8 +454,8 @@ When the faculty connects the project with blind users:
 | **P Presentable** ✅ done 2026-11-22 | 0.5 wk | Visual design (stylesheet, dark mode, visible focus), "Try the demo presentation" button, "How Slide Proof works" page | Transcript and axe tests pass; demo runs from the button |
 | **AI Intent model** ✅ done 2026-11-23 (before/after view done in M3) | 1.5 wks (in parallel with M3) | "Mistake or on purpose?" model on synthetic data, model card, "Probably intentional" section, before/after view, model numbers on the How it works page | Design §5.4 criteria 1–2 met and reported; criterion 3 reported; NVDA pass of the new section |
 | **M3 Render checks** ✅ done 2026-11-24 (C9 still reads fonts from the file, not rendered spans; see docs/testing/2026-11-24-m3-audit.md) | 1.5 wks | Span linker; content boxes from rendered spans; C2 for text content; C3, C6, C7, C11; C9 from rendered spans; geometry-only fallback when LibreOffice is missing | Demo deck precision and recall = 100%; fallback tested by renaming `soffice.exe` |
-| **M4 Remaining fixes + intentional** | 1.5 wks | F5, F6, F7; "Mark as intentional" within a run; change log wording; JAWS + Chrome/Edge walkthrough | Every demo fix resolves its finding with 0 new visible findings; JAWS walkthrough passes |
-| **M5 Harden + demo-ready** | 1 wk | Run on ~20 real public decks and tune thresholds; describer wording pass; demo script rehearsal; before/after PNG sheet for the sighted audience; validation study materials (§13) | Precision ≥ 80% on the visible tier for the real decks; demo runs end to end twice in a row without intervention |
+| **M4 Remaining fixes + intentional** ✅ done 2026-11-30 | 1.5 wks | F5, F6, F7; "Mark as intentional" within a run; change log wording. Done: all of these. JAWS dropped (paid software); NVDA is the target, see the [NV Access user guide](https://www.nvaccess.org/files/nvda/documentation/userGuide.html) | Every demo fix resolves its finding with 0 new visible findings |
+| **M5 Harden + demo-ready** ✅ done 2026-11-30 (partly) | 1 wk | Done: template check on 29 installed templates instead of 20 public decks (no downloads), 83% (58/70) visible-tier precision, judged by Claude, on installed templates (no recall test); tuning was reverted (docs/testing/2026-11-30-template-check.md); demo script and talk deck updated; before/after PNG sheet. Not done: study materials (§13) and the describer wording pass. NVDA guide: [NV Access user guide](https://www.nvaccess.org/files/nvda/documentation/userGuide.html) | Precision ≥ 80% on the visible tier for the real decks; demo runs end to end twice in a row without intervention |
 
 **Total: about 8 effort weeks.** Checkpoints:
 - **After M1 (~3 weeks):** an honest early preview, enough to show faculty progress if they want one.

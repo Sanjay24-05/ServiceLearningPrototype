@@ -31,6 +31,7 @@ class Run:
     error: str | None = None
     job_active: bool = False
     compare: list[tuple[int, str]] = field(default_factory=list)
+    marked: set[str] = field(default_factory=set)  # Finding.id values the user marked intentional
 
 
 class RunStore:

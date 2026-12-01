@@ -5,15 +5,20 @@
 {% macro finding_list(items) %}
 {% for it in items %}
 <section aria-labelledby="{{ it.f.id }}">
-<h3 id="{{ it.f.id }}">{{ it.title }}</h3>
+<h3 id="{{ it.f.id }}" tabindex="-1">{{ it.title }}</h3>
 <p>{{ it.d.full }}</p>
-{% if it.f.fix %}
+{% if it.f.fix and not it.marked %}
 <fieldset><legend>Fix for this problem</legend>
 <input type="checkbox" name="fix" value="{{ it.f.fix.fix_id }}" id="fix-{{ it.f.id }}"{% if it.preticked and it.f.fix.safety == "safe" %} checked{% endif %}>
 <label for="fix-{{ it.f.id }}">{{ it.d.fix_label }}</label>
 </fieldset>
-{% else %}
+{% elif not it.f.fix %}
 <p>No automatic fix for this one.</p>
+{% endif %}
+{% if it.marked %}
+<button form="mark-{{ it.f.id }}" aria-describedby="{{ it.f.id }}">Move back to the main list</button>
+{% elif it.markable %}
+<button form="mark-{{ it.f.id }}" aria-describedby="{{ it.f.id }}">Mark as intentional</button>
 {% endif %}
 <details><summary>Layout of slide {{ it.f.slide_index }}</summary>
 <ol>
@@ -26,9 +31,6 @@
 {% block title %}{{ run.filename }} – {{ v|plural("visible problem") }} – Slide Proof{% endblock %}
 {% block content %}
 <h1 tabindex="-1" id="top">Report for {{ run.filename }}</h1>
-<script>
-document.getElementById("top").focus();
-</script>
 {% set tail = ", " ~ k ~ " probably intentional" if k else "" %}
 {% if v == 0 and m == 0 and k == 0 %}
 <p>{{ rep.slides_checked|plural("slide") }} checked. No problems found. {{ coverage }}</p>
@@ -51,11 +53,19 @@ document.getElementById("top").focus();
 {% endif %}
 {% if k %}
 <h2>Probably intentional ({{ k }})</h2>
-<p>Slide Proof's model thinks these look like deliberate design. Check them if you are unsure.</p>
+<p>These were marked as intentional, by you or by Slide Proof's model. Check them if you are unsure.</p>
 {{ finding_list(intentional) }}
 {% endif %}
 <h2>Apply fixes</h2>
 <p>Selected fixes are applied to a copy. Your original file is not changed.</p>
 <button>Create corrected copy</button>
 </form>
+{% for it in visible + minor + intentional %}{% if it.marked or it.markable %}
+<form id="mark-{{ it.f.id }}" method="post" action="/runs/{{ run.id }}/{{ 'unmark' if it.marked else 'mark' }}/{{ it.f.id }}"></form>
+{% endif %}{% endfor %}
+<script>
+var t = null;
+try { t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
+(t || document.getElementById("top")).focus();
+</script>
 {% endblock %}

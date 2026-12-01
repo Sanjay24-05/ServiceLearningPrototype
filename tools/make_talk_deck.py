@@ -31,12 +31,12 @@ SLIDES = [
      "Reading the text gives no hint that the chart covers the ends of three bullets. NVDA can report "
      "overlaps in points, shape by shape, if you select each shape. It does not check the whole deck, "
      "or say what the audience loses."),
-    ("Who it is for", ["Blind presenters who use NVDA or JAWS",
+    ("Who it is for", ["Blind presenters who use NVDA (free)",
                        "Check your own slides, alone, before you present",
                        "Files stay on your computer",
                        "Fixes go into a copy, and every change is listed"],
      "The goal is independence: no sighted helper needed, and the presenter decides what to change. "
-     "It has been run with NVDA only so far; JAWS is planned."),
+     "We focus on NVDA because it is free; JAWS is paid and many in our community could not afford it. It has been run with NVDA only so far."),
     ("Mistake or on purpose?", ["A small model that runs on this computer",
                                 "Uses 21 facts about shape and position, never the words",
                                 "Says why, and how sure it is",
@@ -50,9 +50,12 @@ SLIDES = [
      "Of the findings the app judges, 14 of 593 planted mistakes were wrongly moved. A moved finding is still listed, with its fix "
      "unticked. The threshold and model were chosen on the same predictions, so the figures are "
      "mildly optimistic."),
-    ("What comes next", ["The remaining fixes", "Testing with JAWS", "Testing with blind users",
+    ("What comes next", ["Testing with blind users", "Teaching NVDA and Slide Proof together",
+                         "Kannada, Malayalam and Tamil", "Word and Excel next",
                          "Can you introduce us to testers?"],
-     "Our request today: introductions to blind students or staff who make slides."),
+     "Next: testing with blind users, and teaching NVDA and Slide Proof together. Then Kannada, "
+     "Malayalam and Tamil, and Word and Excel. Our request today: introductions to blind students "
+     "or staff who make slides."),
 ]
 
 

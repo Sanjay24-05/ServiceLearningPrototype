@@ -11,12 +11,14 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from slideproof import intent
 from slideproof.analysis import analyse
+from slideproof.prioritise import prioritise
 from slideproof.demo_deck import build_demo_deck
 from slideproof.describe import describe
 from slideproof.describe.layout_map import slide_map
 from slideproof.describe.coverage import (INTENT_COVERAGE, cannot_check_sentence, checked_sentence,
                                           checks_run_items, not_checked_sentence, plural,
                                           unchecked_sentence)
+from slideproof.fixes import FIX_ORDER
 from slideproof.verify import export_and_verify
 from slideproof.web import compare
 from slideproof.web.runs import Run, RunStore, startup_check
@@ -54,24 +56,37 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         deck = run.analysis.deck
         out = []
         for f in findings:
-            d = describe(f, deck, intentional)
+            user = f.id in run.marked
+            d = describe(f, deck, intentional, user)
             t = deck.slides[f.slide_index - 1].title_text
             title = (f'Slide {f.slide_index}, "{t}": {d.headline}' if t
                      else f"Slide {f.slide_index}: {d.headline}")
             out.append({"f": f, "d": d, "title": title,
                         "layout": slide_map(deck.slides[f.slide_index - 1], deck),
-                        "preticked": not intentional})
+                        "preticked": not intentional,
+                        "marked": user,
+                        "markable": not intentional and "grouped" not in f.measurements})
+        return out
+
+    def change_lines(run: Run, ex) -> list[tuple[int, str]]:
+        """(slide number, change-log line) of the applied fixes, in FIX_ORDER."""
+        findings = {f.fix.fix_id: f for f in run.analysis.findings if f.fix}
+        reshaped = {fx.element_id for fx in ex.applied if fx.kind == "F6"}
+        out = []
+        for fx in sorted(ex.applied, key=lambda x: FIX_ORDER.index(x.kind)):
+            f = findings[fx.fix_id]
+            line = describe(f, run.analysis.deck).change_log
+            if line and fx.kind == "F2" and fx.element_id in reshaped:
+                line = line.replace(" and still centred", "")  # the move changes where it sits
+            if line:
+                out.append((f.slide_index, line))
         return out
 
     def change_logs(run: Run, ex) -> dict[int, list[str]]:
         """Change-log lines of the applied fixes, by slide number."""
-        findings = {f.fix.fix_id: f for f in run.analysis.findings if f.fix}
         logs: dict[int, list[str]] = {}
-        for fx in ex.applied:
-            f = findings[fx.fix_id]
-            line = describe(f, run.analysis.deck).change_log
-            if line:
-                logs.setdefault(f.slide_index, []).append(line)
+        for n, line in change_lines(run, ex):
+            logs.setdefault(n, []).append(line)
         return logs
 
     def _start_analysis(run: Run, path: Path):
@@ -153,7 +168,9 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         if run.analysis is None:
             return RedirectResponse(f"/runs/{run_id}/progress",
                                     status_code=303)
-        rep = run.analysis.report
+        an = run.analysis
+        rep = prioritise(an.findings, len(an.deck.slides), intent.threshold(),
+                         frozenset(tuple(run.marked)))
         return page(request, "report.html", run=run, rep=rep,
                     note=run.analysis.skipped_note,
                     intent_note=run.analysis.intent_note,
@@ -162,6 +179,37 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
                     visible=items(run, rep.visible),
                     minor=items(run, rep.minor),
                     intentional=items(run, rep.intentional, True))
+
+    def _mark(run_id: str, finding_id: str, request: Request, on: bool):
+        run = find(run_id)
+        if run is None:
+            return error(request, EXPIRED, 404)
+        if run.analysis is None:
+            return RedirectResponse(f"/runs/{run_id}/progress", status_code=303)
+        if store.snapshot(run)["state"] == "working":
+            return RedirectResponse(f"/runs/{run.id}/progress", status_code=303)
+        if finding_id not in {f.id for f in run.analysis.findings}:
+            return error(request, "This problem is not in the report.", 404)
+        if on:
+            an = run.analysis
+            rep = prioritise(an.findings, len(an.deck.slides), intent.threshold(),
+                             frozenset(tuple(run.marked)))
+            ok = {f.id for f in rep.visible + rep.minor if "grouped" not in f.measurements}
+            if finding_id not in ok:
+                return RedirectResponse(f"/runs/{run.id}/report#{finding_id}", status_code=303)
+            run.marked.add(finding_id)
+        else:
+            run.marked.discard(finding_id)
+        run.export, run.compare = None, []  # an earlier result no longer matches the report
+        return RedirectResponse(f"/runs/{run.id}/report#{finding_id}", status_code=303)
+
+    @app.post("/runs/{run_id}/mark/{finding_id}")
+    def mark(request: Request, run_id: str, finding_id: str):
+        return _mark(run_id, finding_id, request, True)
+
+    @app.post("/runs/{run_id}/unmark/{finding_id}")
+    def unmark(request: Request, run_id: str, finding_id: str):
+        return _mark(run_id, finding_id, request, False)
 
     @app.post("/runs/{run_id}/export")
     async def export(request: Request, run_id: str,
@@ -174,11 +222,15 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         if store.snapshot(run)["state"] == "working":
             return RedirectResponse(f"/runs/{run.id}/progress",
                                     status_code=303)
-        if not fix:
-            return page(request, "result.html", run=run, none_selected=True)
         original = run.analysis
-        by_id = {f.fix.fix_id: f.fix for f in original.findings if f.fix}
+        marked = [f for f in original.findings if f.id in run.marked]
+        blocked = {f.fix.fix_id for f in marked if f.fix}
+        blocked |= {f"F6:{e}" for f in marked if f.check_id == "C4" for e in f.element_ids}
+        by_id = {f.fix.fix_id: f.fix for f in original.findings
+                 if f.fix and f.fix.fix_id not in blocked}
         selected = [by_id[i] for i in dict.fromkeys(fix) if i in by_id]
+        if not selected:
+            return page(request, "result.html", run=run, none_selected=True)
         out = run.dir / "output" / f"{Path(run.filename).stem} (checked).pptx"
 
         def job(progress):
@@ -207,10 +259,9 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         deck = run.analysis.deck
         rolled = [(describe(findings[fx.fix_id], deck).headline, why)
                   for fx, why in ex.rolled_back]
-        changes = [describe(findings[fx.fix_id], deck).change_log
-                   for fx in ex.applied]
+        changes = [line for _, line in change_lines(run, ex)]
         return page(request, "result.html", run=run, ex=ex, rolled=rolled,
-                    changes=[c for c in changes if c],
+                    changes=changes,
                     compare=[(f"/runs/{run.id}/compare/{n}.png", alt)
                              for n, alt in run.compare],
                     stem=Path(run.filename).stem, none_selected=False)

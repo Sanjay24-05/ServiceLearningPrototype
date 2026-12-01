@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections import Counter
 
-from slideproof.findings import Finding
+from slideproof.findings import Finding, Fix
 
 THEME = "(theme)"
 _STRAY_SHARE = 0.10
@@ -50,6 +50,9 @@ def check_fonts(deck, render=None) -> list[Finding]:
     stray = {f for f, n in chars.items()
              if f != THEME and n / total < _STRAY_SHARE and len(slides_of[f]) <= _MAX_SLIDES}
     main_name = "the theme font" if main == THEME else main
+    target = None if main == THEME else main   # None: drop the explicit font, the theme applies
     return [Finding("C9", s.index, s.slide_id, (e.id,), "minor", "definite",
-                    1 - chars[f] / total, {"font": f, "main_font": main_name})
+                    1 - chars[f] / total, {"font": f, "main_font": main_name},
+                    Fix("F5", "confirm", e.id, {"font": target, "from": f})
+                    if e.fixable and e.group_id is None else None)
             for s, e, f in uses if f in stray]

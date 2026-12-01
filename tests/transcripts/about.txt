@@ -19,7 +19,7 @@ text: Some things that look like mistakes are deliberate design: a logo that ble
 heading level 2: How accurate the model is
 text: On synthetic test decks it never saw, it kept 98% of planted mistakes in the main lists and recognised 94% of deliberate designs. All training data is synthetic; see the model card.
 heading level 2: How fixes work
-text: Fixes are only applied to a copy of your file, never the original. After fixing, Slide Proof checks the copy again and undoes any fix that did not work or caused a new problem.
+text: Fixes are only applied to a copy of your file, never the original. After fixing, Slide Proof checks the copy again and undoes any fix that did not work or that caused a new visible problem for that object.
 heading level 2: Your privacy
 text: Your file stays on this computer. Nothing is uploaded to the internet, and files from earlier sessions are deleted each time Slide Proof starts.
 heading level 2: What it cannot do yet

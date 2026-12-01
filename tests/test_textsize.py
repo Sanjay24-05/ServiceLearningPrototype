@@ -131,3 +131,28 @@ def test_size_is_floored_to_match_band(tiny_deck, make_render, size, severity, s
     render = _with_sizes(deck, make_render([[]]), {"tiny": [size]})
     (f,) = check_textsize(deck, render)
     assert (f.severity, f.measurements["size"]) == (severity, spoken)
+
+
+def test_blank_spans_do_not_count(tiny_deck, make_render):
+    # The 6 pt spacer lines between paragraphs (Pitchbook) hold no visible text.
+    from slideproof.render.pdf import RenderedSpan
+    from slideproof.units import Rect
+    deck = _three_boxes(tiny_deck)
+    render = make_render([[]])
+    box = Rect(inches(1), inches(1), inches(1), inches(0.3))
+    render.linked = {deck.slides[0].elements[0].id: [RenderedSpan("Fine text", box, "A", 18, (0, 0, 0)),
+                                                     RenderedSpan(" ", box, "A", 6, (0, 0, 0))]}
+    assert check_textsize(deck, render) == []
+
+
+def test_short_small_line_under_big_text_stays_visible(tiny_deck, make_render):
+    # A real 8 pt source line (12 characters) under 200 characters of 18 pt text is still reported.
+    from slideproof.render.pdf import RenderedSpan
+    from slideproof.units import Rect
+    deck = _three_boxes(tiny_deck)
+    box = Rect(inches(1), inches(1), inches(1), inches(0.3))
+    render = make_render([[]])
+    render.linked = {deck.slides[0].elements[0].id: [RenderedSpan("x" * 200, box, "A", 18, (0, 0, 0)),
+                                                     RenderedSpan("Source: ABC.", box, "A", 8, (0, 0, 0))]}
+    (f,) = check_textsize(deck, render)
+    assert f.severity == "visible" and f.measurements == {"size": 8}

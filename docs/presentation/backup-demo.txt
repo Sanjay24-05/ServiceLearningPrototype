@@ -28,6 +28,10 @@ Text inside charts and diagrams is not checked yet.
 ### Tab: first finding and its fix
 section | Slide 4, "Our team": picture "Team photo" is stretched wider than its natural shape | region | Fix for this problem | grouping | Restore its natural shape, keeping it centred. Safe fix. | check box | checked
 
+### Slide 3: tick the fix that moves the chart (Space)
+Slide 3, "Results": picture "Bar chart of harvest results" covers a small part of text box "Tomatoes: 120 kg, our best harvest…" | region | Fix for this problem | grouping | Move the picture "Bar chart of harvest results" so it no longer covers anything. Check the result. | check box | not checked
+checked
+
 ### Focus: Create corrected copy
 Create corrected copy | button
 
@@ -46,9 +50,9 @@ main landmark
 main landmark | Corrected copy created | heading | level 1
 Corrected copy created – Slide Proof
 heading | level 1 | Corrected copy created
-4 fixes applied. 4 problems resolved. 0 new problems among the problems this version checks.
+5 fixes applied. 5 problems resolved. 0 new problems among the problems this version checks.
 heading | level 2 | Changes made
-list | with 4 items | • Slide 4: picture "Team photo" restored to its natural shape; it is now narrower and still centred.
+list | with 5 items | • Slide 8: an empty text box was removed.
 
 ### Tab: Show the changed slides
 Show the changed slides | button | collapsed
@@ -64,7 +68,6 @@ main landmark | section | button | Try the demo presentation | out of section
 content info landmark | link | How Slide Proof works
 
 ### Enter: checking, then the report
-form landmark
 button
 Loading page
 Loading complete

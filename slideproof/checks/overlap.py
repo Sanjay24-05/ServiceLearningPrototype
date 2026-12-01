@@ -6,7 +6,10 @@ from __future__ import annotations
 from itertools import combinations
 
 from slideproof.checks.content import content_box
-from slideproof.findings import Finding
+from slideproof.checks.distortion import f2_fix
+from slideproof.findings import Finding, Fix
+from slideproof.fixes.placement import find_placement
+from slideproof.units import Rect
 
 _TEXT_KINDS = ("title", "body", "textbox", "shape")
 _MIN_COVER = 0.05
@@ -83,6 +86,47 @@ def is_opaque(e) -> bool:
     return e.kind == "picture" or bool(e.filled)
 
 
+def _line_box(e):
+    """Outlined empty shapes, lines and connectors show something along their bbox."""
+    if e.kind != "shape" or _has_text(e) or e.filled:
+        return None
+    f = e.bbox
+    if e.outlined or f.w == 0 or f.h == 0:
+        return Rect(f.x, f.y, max(f.w, 12700), max(f.h, 12700))
+    return None
+
+
+def f6_fix(deck, s, upper, render=None) -> Fix | None:
+    """F6: move (and if needed shrink) the covering picture or filled shape to free space.
+    None when it may not move or there is no room."""
+    movable = (upper.kind == "picture" or (upper.kind == "shape" and upper.filled)) and not _has_text(upper)
+    if not movable or not upper.fixable or upper.group_id is not None or upper.rotation % 360:
+        return None
+    slide = deck.slide_rect
+    if _is_background(upper, s, slide):
+        return None
+    obstacles = []
+    for e in s.elements:
+        if e.id == upper.id or _is_background(e, s, slide):
+            continue
+        box = _line_box(e) or (content_box(e, render.linked.get(e.id) if render and render.status == "ok" else None) or (None,))[0]
+        clipped = box.intersect(slide) if box else None
+        if clipped is not None:
+            obstacles.append(clipped)
+    base, reshaped = upper.frame, False
+    f2 = f2_fix(upper, slide)  # F2 runs first: search from its restored frame, keep its proportions
+    if f2 is not None:
+        base, reshaped = Rect.from_list(f2.params["frame"]), True
+    found = find_placement(base, obstacles, slide)
+    if found is None:
+        return None
+    frame, scale = found
+    params = {"frame": frame.as_list(), "scale": scale}
+    if reshaped:
+        params["reshaped"] = True
+    return Fix("F6", "confirm", upper.id, params)
+
+
 def check_overlap(deck, render=None) -> list[Finding]:
     out: list[Finding] = []
     for s, lower, upper in overlap_pairs(deck):
@@ -92,7 +136,8 @@ def check_overlap(deck, render=None) -> list[Finding]:
         if finding:
             cov, conf, lower_is_text = finding
             out.append(Finding("C2", s.index, s.slide_id, (upper.id, lower.id), "visible",
-                               conf, cov, {"coverage": cov, "lower_is_text": lower_is_text}))
+                               conf, cov, {"coverage": cov, "lower_is_text": lower_is_text},
+                               f6_fix(deck, s, upper, render)))
     return out
 
 

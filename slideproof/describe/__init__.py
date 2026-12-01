@@ -24,7 +24,18 @@ def _slide_of(deck, n: int):
     return next(s for s in deck.slides if s.index == n)
 
 
-def _fix_label(f: Finding, label: str | None) -> str | None:
+def _min_size(f: Finding, el) -> str:
+    """Smallest new size among paragraphs that have text (sizes are whole points)."""
+    sizes = f.fix.params["sizes"]
+    shown = [z for (chars, _), z in zip(el.paragraphs, sizes) if chars > 0] or sizes
+    return str(int(min(shown)))
+
+
+def _pct(f: Finding) -> int:
+    return round(f.fix.params["scale"] * 100)
+
+
+def _fix_label(f: Finding, label: str | None, el=None) -> str | None:
     if f.fix is None:
         return None
     if f.fix.kind == "F1":
@@ -37,6 +48,15 @@ def _fix_label(f: Finding, label: str | None) -> str | None:
         return "Move the title to the same position as on the other slides. Safe fix."
     if f.fix.kind == "F4":
         return f"Remove the {label}. Safe fix."
+    if f.fix.kind == "F5":
+        font = f.fix.params.get("font")
+        return f"Change it to {font or 'the theme font'}. Check the result."
+    if f.fix.kind == "F6":
+        shrink = f", and shrink it to {_pct(f)}%" if f.fix.params["scale"] < 1.0 else ""
+        again = ", and restore its natural shape" if f.fix.params.get("reshaped") else ""
+        return f"Move the {label} so it no longer covers anything{shrink}{again}. Check the result."
+    if f.fix.kind == "F7":
+        return f"Make the text smaller to fit (down to {_min_size(f, el)} point). Check the result."
     return None
 
 
@@ -59,10 +79,20 @@ def _change_log(f: Finding, label: str, el) -> str | None:
         return f"Slide {n}: the title moved to the same position as on the other slides."
     if f.fix.kind == "F4":
         return f"Slide {n}: an {label} was removed."
+    if f.fix.kind == "F5":
+        return f"Slide {n}: {label} now uses {f.fix.params.get('font') or 'the theme font'}."
+    if f.fix.kind == "F6":
+        shrink = f" and shrunk to {_pct(f)}%" if f.fix.params["scale"] < 1.0 else ""
+        again = " and restored to its natural shape" if f.fix.params.get("reshaped") else ""
+        return f"Slide {n}: {label} moved so it no longer covers other content{shrink}{again}."
+    if f.fix.kind == "F7":
+        return (f"Slide {n}: text in {label} made smaller to fit its box "
+                f"(now {_min_size(f, el)} point).")
     return None
 
 
-def describe(finding: Finding, deck, intentional: bool = False) -> Description:
+def describe(finding: Finding, deck, intentional: bool = False,
+             marked: bool = False) -> Description:
     f = finding
     n = f.slide_index
     grouped = "grouped" in f.measurements
@@ -82,7 +112,9 @@ def describe(finding: Finding, deck, intentional: bool = False) -> Description:
     else:
         headline, full = FALLBACK[0], FALLBACK[1].format(conf=f.confidence)
 
-    if grouped and intentional:
+    if marked:
+        full = f"{full} You marked this as intentional."
+    elif grouped and intentional:
         full = f"{full} {INTENT_GROUPED}"
     elif intentional and "intent_p" in f.measurements:
         full = f"{full} {intent_sentence(f.measurements)}"
@@ -93,6 +125,6 @@ def describe(finding: Finding, deck, intentional: bool = False) -> Description:
         headline=headline,
         short=f"{prefix}: {headline}",
         full=full,
-        fix_label=_fix_label(f, label),
+        fix_label=_fix_label(f, label, el),
         change_log=None if grouped else _change_log(f, label, el),
     )

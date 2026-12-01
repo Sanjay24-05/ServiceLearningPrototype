@@ -46,10 +46,11 @@ def _group(findings: list[Finding]) -> list[Finding]:
 
 
 def prioritise(findings: list[Finding], slides_checked: int,
-               intent_threshold: float | None = None) -> Report:
+               intent_threshold: float | None = None,
+               marked: frozenset[str] = frozenset()) -> Report:
     def intentional(f: Finding) -> bool:
-        return (intent_threshold is not None
-                and f.measurements.get("intent_p", 0.0) >= intent_threshold)
+        return f.id in marked or (intent_threshold is not None
+                                  and f.measurements.get("intent_p", 0.0) >= intent_threshold)
 
     # tiers are split before grouping, so a grouped finding never mixes tiers
     tier = [f for f in findings if intentional(f)]

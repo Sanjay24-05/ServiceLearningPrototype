@@ -1,7 +1,7 @@
 # Slide Proof
 
 Local tool that checks .pptx slide layouts for blind screen-reader users
-(NVDA/JAWS). Your files stay on this computer.
+(NVDA). Your files stay on this computer.
 
 ## Setup (Windows)
 
