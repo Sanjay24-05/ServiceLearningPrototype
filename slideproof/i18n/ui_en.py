@@ -142,6 +142,36 @@ UI: dict = {
                         "from earlier sessions are deleted each time Slide Proof starts."),
     "about_cannot_h": "What it cannot do yet",
     "about_check_link": "Check a presentation",
+    # progress messages
+    "progress_starting": "Starting…",
+    "progress_reading": "Reading slides…",
+    "progress_rendering": "Rendering slides…",
+    "progress_checking_slide": "Checking slide {i} of {n}…",
+    "progress_applying": "Applying fixes…",
+    "progress_copy": "Checking the corrected copy: {inner}",
+    "progress_images": "Preparing the before and after images…",
+    # errors
+    "err_expired": "This check has expired. Check the file again.",
+    "err_choose_file": "Choose a PowerPoint file (.pptx) first.",
+    "err_save_pptx": "Save as .pptx and try again.",
+    "err_too_large": "This file is larger than 50 MB.",
+    "err_bad_name": "This file name can't be used. Rename the file and try again.",
+    "err_demo": "The demo presentation could not be created.",
+    "err_not_in_report": "This problem is not in the report.",
+    "err_not_finished": "This check is not finished yet.",
+    "err_no_image": "This image is not available.",
+    "err_no_copy": "There is no corrected copy to download.",
+    "err_generic": ("Something went wrong while checking this file. Try saving it "
+                    "again in PowerPoint and checking it again."),
+    "err_not_pptx": "This file could not be opened as a PowerPoint presentation.",
+    "err_too_many_slides": "This presentation has more than {limit} slides; the limit is {limit}.",
+    # notes on the report
+    "skipped_note": "Note: text overflow, contrast and text size checks were skipped because {reason}.",
+    "reason_no_lo": "LibreOffice is not installed",
+    "reason_timeout": "LibreOffice took too long",
+    "reason_cannot_render": "LibreOffice could not render this file",
+    "reason_page_count": "page count did not match slide count",
+    "intent_unavailable": 'The "probably intentional" judgement is unavailable in this setup.',
     # error page
     "problem_title": "Problem – Slide Proof",
     # coverage

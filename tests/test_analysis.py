@@ -6,8 +6,9 @@ from slideproof.verify import export_and_verify
 
 def test_analyse_demo_without_libreoffice(monkeypatch, tmp_path, demo_deck):
     monkeypatch.setenv("SOFFICE_PATH", str(tmp_path / "missing.exe"))
+    from slideproof.i18n import fmt
     msgs = []
-    a = analyse(demo_deck[0], tmp_path, msgs.append)
+    a = analyse(demo_deck[0], tmp_path, lambda key, **kw: msgs.append(fmt("en", (key, kw))))
     assert a.render.status == "skipped"
     assert a.skipped_note == ("Note: text overflow, contrast and text size checks were skipped "
                              "because LibreOffice is not installed.")

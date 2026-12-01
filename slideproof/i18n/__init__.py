@@ -43,3 +43,19 @@ def t_html(lang: str, key: str, **kw):
     safe = {k: escape(v) if isinstance(v, str) else v for k, v in kw.items()}
     out = t(lang, key, **safe)
     return [Markup(x) for x in out] if isinstance(out, list) else Markup(out)
+
+
+# English render-failure reasons (RenderResult.reason) and their catalogue keys.
+REASON_KEYS = {"LibreOffice is not installed": "reason_no_lo",
+               "LibreOffice took too long": "reason_timeout",
+               "LibreOffice could not render this file": "reason_cannot_render",
+               "page count did not match slide count": "reason_page_count"}
+
+
+def fmt(lang: str, msg) -> str:
+    """A stored message, (key, kwargs), in a language. Argument values may themselves be
+    stored messages, so "Checking the corrected copy: Rendering slides…" translates whole."""
+    if isinstance(msg, str):
+        return msg
+    key, kw = msg
+    return t(lang, key, **{k: fmt(lang, v) if isinstance(v, tuple) else v for k, v in kw.items()})

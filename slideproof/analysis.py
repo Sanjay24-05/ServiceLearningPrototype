@@ -26,16 +26,16 @@ class Analysis:
 
 
 def analyse(pptx: Path, run_dir: Path,
-            progress: Callable[[str], None] = lambda m: None) -> Analysis:
-    progress("Reading slides…")
+            progress: Callable[..., None] = lambda key, **kw: None) -> Analysis:
+    progress("progress_reading")
     deck = load_deck(pptx)
-    progress("Rendering slides…")
+    progress("progress_rendering")
     render = render_deck(pptx, run_dir, [s.hidden for s in deck.slides])
     if render.status == "ok":
         render.linked = link_spans(deck, render)
     n = len(deck.slides)
     for i in range(1, n + 1):
-        progress(f"Checking slide {i} of {n}…")
+        progress("progress_checking_slide", i=i, n=n)
     findings = run_checks(deck, render)
     findings, intent_note = intent.judge(findings, deck)
     report = prioritise(findings, n, intent.threshold())

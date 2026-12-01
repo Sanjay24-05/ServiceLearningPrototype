@@ -19,14 +19,14 @@ from slideproof.describe.coverage import (cannot_check_sentence, checked_sentenc
                                           checks_run_items, not_checked_sentence, plural,
                                           unchecked_sentence)
 from slideproof.fixes import FIX_ORDER
-from slideproof.i18n import COOKIE, LANGS, resolve_lang, t, t_html
+from slideproof.i18n import COOKIE, LANGS, REASON_KEYS, resolve_lang, t, t_html
 from slideproof.verify import export_and_verify
 from slideproof.web import compare
 from slideproof.web.runs import Run, RunStore, startup_check
 
 HERE = Path(__file__).parent
 MAX_BYTES = 50 * 1024 * 1024
-EXPIRED = "This check has expired. Check the file again."
+EXPIRED = "err_expired"
 
 
 def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
@@ -53,8 +53,15 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
             resp.set_cookie(COOKIE, lang, max_age=365 * 24 * 3600, path="/", samesite="lax")
         return resp
 
-    def error(request: Request, message: str, status: int = 400):
-        return page(request, "error.html", status, message=message)
+    def error(request: Request, key: str, status: int = 400, **kw):
+        return page(request, "error.html", status, message=t(lang_of(request), key, **kw))
+
+    def skipped_note(an, lang: str) -> str | None:
+        if an.skipped_note is None:
+            return None
+        reason = an.render.reason or ""
+        key = REASON_KEYS.get(reason)
+        return t(lang, "skipped_note", reason=t(lang, key) if key else reason)
 
     def find(run_id: str) -> Run | None:
         try:
@@ -125,23 +132,22 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         # validate by hand instead of letting FastAPI answer with a 422.
         file = (await request.form()).get("file")
         if not hasattr(file, "read") or not (file.filename or "").strip():
-            return error(request, "Choose a PowerPoint file (.pptx) first.")
+            return error(request, "err_choose_file")
         name = Path((file.filename or "").replace("\\", "/")).name
         if not name.lower().endswith(".pptx"):
-            return error(request, "Save as .pptx and try again.")
+            return error(request, "err_save_pptx")
         size, chunks = 0, []
         while chunk := await file.read(1024 * 1024):
             size += len(chunk)
             if size > MAX_BYTES:
-                return error(request, "This file is larger than 50 MB.")
+                return error(request, "err_too_large")
             chunks.append(chunk)
         run = store.create(name)
         path = run.dir / "original" / name
         try:
             path.write_bytes(b"".join(chunks))
         except OSError:
-            return error(request, "This file name can't be used. Rename the "
-                                  "file and try again.")
+            return error(request, "err_bad_name")
 
         return _start_analysis(run, path)
 
@@ -152,7 +158,7 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         try:
             path, _ = build_demo_deck(folder)
         except Exception:
-            return error(request, "The demo presentation could not be created.")
+            return error(request, "err_demo")
         return _start_analysis(run, path)
 
     @app.get("/runs/{run_id}/progress")
@@ -161,15 +167,16 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         if run is None:
             return error(request, EXPIRED, 404)
         return page(request, "progress.html", run=run,
-                    snap=store.snapshot(run))
+                    snap=store.snapshot(run, lang_of(request)))
 
     @app.get("/runs/{run_id}/status")
-    def status(run_id: str):
+    def status(request: Request, run_id: str):
         run = find(run_id)
+        lang = lang_of(request)
         if run is None:
-            return JSONResponse({"state": "error", "message": EXPIRED,
+            return JSONResponse({"state": "error", "message": t(lang, EXPIRED),
                                  "next": None}, status_code=404)
-        return store.snapshot(run)
+        return store.snapshot(run, lang)
 
     @app.get("/runs/{run_id}/report")
     def report(request: Request, run_id: str):
@@ -187,8 +194,8 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         if intent.available():
             coverage += " " + t(lang, "intent_coverage")
         return page(request, "report.html", run=run, rep=rep,
-                    note=run.analysis.skipped_note,
-                    intent_note=run.analysis.intent_note,
+                    note=skipped_note(run.analysis, lang),
+                    intent_note=t(lang, "intent_unavailable") if run.analysis.intent_note else None,
                     coverage=coverage,
                     unchecked=unchecked_sentence(run.analysis.deck, lang),
                     visible=items(run, rep.visible, lang=lang),
@@ -204,7 +211,7 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         if store.snapshot(run)["state"] == "working":
             return RedirectResponse(f"/runs/{run.id}/progress", status_code=303)
         if finding_id not in {f.id for f in run.analysis.findings}:
-            return error(request, "This problem is not in the report.", 404)
+            return error(request, "err_not_in_report", 404)
         if on:
             an = run.analysis
             rep = prioritise(an.findings, len(an.deck.slides), intent.threshold(),
@@ -233,7 +240,7 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         if run is None:
             return error(request, EXPIRED, 404)
         if run.analysis is None:
-            return error(request, "This check is not finished yet.")
+            return error(request, "err_not_finished")
         if store.snapshot(run)["state"] == "working":
             return RedirectResponse(f"/runs/{run.id}/progress",
                                     status_code=303)
@@ -252,13 +259,13 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
             run.compare = []
             compare.clear(run.dir)
             ex = export_and_verify(original, selected, out, run.dir, progress)
-            progress("Preparing the before and after images…")
+            progress("progress_images")
             run.compare = compare.build(run.dir, original, ex,
                                         change_logs(run, ex))
             run.export = ex
             return f"/runs/{run.id}/result"
 
-        store.start(run, job, "Applying fixes…", clear_export=True)
+        store.start(run, job, "progress_applying", clear_export=True)
         return RedirectResponse(f"/runs/{run.id}/progress", status_code=303)
 
     @app.get("/runs/{run_id}/result")
@@ -286,12 +293,12 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         run = find(run_id)
         num = compare.parse_n(n)
         if run is None or run.export is None or num is None:
-            return error(request, "This image is not available.", 404)
+            return error(request, "err_no_image", 404)
         if num not in {m for m, _ in run.compare}:
-            return error(request, "This image is not available.", 404)
+            return error(request, "err_no_image", 404)
         path = compare.image_path(run.dir, num)
         if not path.is_file():
-            return error(request, "This image is not available.", 404)
+            return error(request, "err_no_image", 404)
         # A later export of this run rewrites the image at the same URL.
         return FileResponse(path, media_type="image/png",
                             headers={"Cache-Control": "no-store"})
@@ -302,8 +309,7 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         if run is None:
             return error(request, EXPIRED, 404)
         if run.export is None or run.export.output is None:
-            return error(request, "There is no corrected copy to download.",
-                         404)
+            return error(request, "err_no_copy", 404)
         return FileResponse(
             run.export.output,
             media_type="application/vnd.openxmlformats-officedocument."

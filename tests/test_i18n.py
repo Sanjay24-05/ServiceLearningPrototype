@@ -75,3 +75,30 @@ def ui_parity(code: str) -> list[str]:
 
 def test_english_parity_with_itself():
     assert ui_parity("en") == []
+
+
+def test_progress_messages_are_stored_as_keys_and_read_in_any_language():
+    from slideproof.i18n import fmt
+    assert fmt("en", ("progress_checking_slide", {"i": 3, "n": 8})) == "Checking slide 3 of 8…"
+    nested = ("progress_copy", {"inner": ("progress_rendering", {})})
+    assert fmt("en", nested) == "Checking the corrected copy: Rendering slides…"
+
+
+def test_status_of_unknown_run_uses_the_page_language(client):
+    r = client.get("/runs/nope/status")
+    assert r.status_code == 404
+    assert r.json()["message"] == "This check has expired. Check the file again."
+
+
+def test_error_page_and_deck_error_use_keys(client):
+    r = client.post("/check", files={"file": ("a.txt", b"x")})
+    assert "Save as .pptx and try again." in r.text
+    from slideproof.loader import DeckError
+    e = DeckError("x", "err_too_many_slides", limit=300)
+    assert t("en", e.key, **e.kw) == "This presentation has more than 300 slides; the limit is 300."
+
+
+def test_every_render_reason_has_a_key():
+    from slideproof.i18n import REASON_KEYS
+    for reason, key in REASON_KEYS.items():
+        assert t("en", key) == reason
