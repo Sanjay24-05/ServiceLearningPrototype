@@ -102,3 +102,20 @@ def test_every_render_reason_has_a_key():
     from slideproof.i18n import REASON_KEYS
     for reason, key in REASON_KEYS.items():
         assert t("en", key) == reason
+
+
+def test_english_language_module_has_the_full_api():
+    from slideproof.describe.lang import missing_names, module
+    assert missing_names("en") == []
+    assert module("xx").__name__.endswith(".en")
+
+
+def test_english_descriptions_unchanged_through_the_language_module(demo_deck):
+    from slideproof.checks import run_checks
+    from slideproof.describe import describe
+    from slideproof.loader import load_deck
+    deck = load_deck(demo_deck[0])
+    for f in run_checks(deck, None):
+        assert describe(f, deck) == describe(f, deck, lang="en")
+        d = describe(f, deck)
+        assert d.short.startswith(f"Slide {f.slide_index}")

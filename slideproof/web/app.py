@@ -14,6 +14,7 @@ from slideproof.analysis import analyse
 from slideproof.prioritise import prioritise
 from slideproof.demo_deck import build_demo_deck
 from slideproof.describe import describe
+from slideproof.describe.lang import module as lang_module
 from slideproof.describe.layout_map import slide_map
 from slideproof.describe.coverage import (cannot_check_sentence, checked_sentence,
                                           checks_run_items, not_checked_sentence, plural,
@@ -74,35 +75,36 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         out = []
         for f in findings:
             user = f.id in run.marked
-            d = describe(f, deck, intentional, user)
+            d = describe(f, deck, intentional, user, lang)
             st = deck.slides[f.slide_index - 1].title_text
             title = (t(lang, "finding_title_named", n=f.slide_index, title=st, headline=d.headline)
                      if st else t(lang, "finding_title", n=f.slide_index, headline=d.headline))
             out.append({"f": f, "d": d, "title": title,
-                        "layout": slide_map(deck.slides[f.slide_index - 1], deck),
+                        "layout": lang_module(lang).slide_map(deck.slides[f.slide_index - 1], deck),
                         "preticked": not intentional,
                         "marked": user,
                         "markable": not intentional and "grouped" not in f.measurements})
         return out
 
-    def change_lines(run: Run, ex) -> list[tuple[int, str]]:
+    def change_lines(run: Run, ex, lang: str = "en") -> list[tuple[int, str]]:
         """(slide number, change-log line) of the applied fixes, in FIX_ORDER."""
+        suffix = lang_module(lang).CENTRED_SUFFIX
         findings = {f.fix.fix_id: f for f in run.analysis.findings if f.fix}
         reshaped = {fx.element_id for fx in ex.applied if fx.kind == "F6"}
         out = []
         for fx in sorted(ex.applied, key=lambda x: FIX_ORDER.index(x.kind)):
             f = findings[fx.fix_id]
-            line = describe(f, run.analysis.deck).change_log
-            if line and fx.kind == "F2" and fx.element_id in reshaped:
-                line = line.replace(" and still centred", "")  # the move changes where it sits
+            line = describe(f, run.analysis.deck, lang=lang).change_log
+            if line and fx.kind == "F2" and fx.element_id in reshaped and suffix:
+                line = line.replace(suffix, "")  # the move changes where it sits
             if line:
                 out.append((f.slide_index, line))
         return out
 
-    def change_logs(run: Run, ex) -> dict[int, list[str]]:
+    def change_logs(run: Run, ex, lang: str = "en") -> dict[int, list[str]]:
         """Change-log lines of the applied fixes, by slide number."""
         logs: dict[int, list[str]] = {}
-        for n, line in change_lines(run, ex):
+        for n, line in change_lines(run, ex, lang):
             logs.setdefault(n, []).append(line)
         return logs
 
@@ -255,13 +257,15 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
             return page(request, "result.html", run=run, none_selected=True)
         out = run.dir / "output" / f"{Path(run.filename).stem} (checked).pptx"
 
+        lang = lang_of(request)
+
         def job(progress):
             run.compare = []
             compare.clear(run.dir)
             ex = export_and_verify(original, selected, out, run.dir, progress)
             progress("progress_images")
-            run.compare = compare.build(run.dir, original, ex,
-                                        change_logs(run, ex))
+            run.compare = compare.build(run.dir, original, ex, change_logs(run, ex, lang),
+                                        lang_module(lang).compare_alt)
             run.export = ex
             return f"/runs/{run.id}/result"
 
@@ -279,9 +283,11 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
                                     status_code=303)
         findings = {f.fix.fix_id: f for f in run.analysis.findings if f.fix}
         deck = run.analysis.deck
-        rolled = [(describe(findings[fx.fix_id], deck).headline, why)
+        lang = lang_of(request)
+        L = lang_module(lang)
+        rolled = [(describe(findings[fx.fix_id], deck, lang=lang).headline, L.rolled_reason(why))
                   for fx, why in ex.rolled_back]
-        changes = [line for _, line in change_lines(run, ex)]
+        changes = [line for _, line in change_lines(run, ex, lang)]
         return page(request, "result.html", run=run, ex=ex, rolled=rolled,
                     changes=changes,
                     compare=[(f"/runs/{run.id}/compare/{n}.png", alt)

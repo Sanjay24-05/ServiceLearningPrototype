@@ -77,7 +77,7 @@ def _png(render, n: int) -> Path | None:
 
 
 def build(run_dir: Path, original, export,
-          logs: dict[int, list[str]]) -> list[tuple[int, str]]:
+          logs: dict[int, list[str]], alt=None) -> list[tuple[int, str]]:
     """Compose one image per changed slide; return [(n, alt)] in slide order.
 
     logs maps each changed slide number to its change-log lines. A slide
@@ -95,7 +95,7 @@ def build(run_dir: Path, original, export,
     try:
         for n in sorted(pairs):
             compose(*pairs[n], image_path(run_dir, n))
-            out.append((n, alt_text(n, logs[n])))
+            out.append((n, (alt or alt_text)(n, logs[n])))
     except Exception:
         clear(run_dir)
         return []

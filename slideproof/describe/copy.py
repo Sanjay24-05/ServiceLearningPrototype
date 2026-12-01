@@ -19,10 +19,13 @@ class Ctx:
     el: object       # first element of the finding
     label: str       # lower-case label of el
     loc: str         # grid location of el
+    mod: object = None  # the language module; None means English
 
     def other(self, element_id: str) -> tuple[str, str]:
         e = self.deck.element(element_id)
-        return element_label(e, self.slide), grid_location(e.bbox, self.deck.slide_rect)
+        lab, loc = ((self.mod.element_label, self.mod.grid_location) if self.mod is not None
+                    else (element_label, grid_location))
+        return lab(e, self.slide), loc(e.bbox, self.deck.slide_rect)
 
 
 def _c1(f, c: Ctx):
