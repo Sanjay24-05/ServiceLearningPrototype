@@ -119,3 +119,95 @@ def test_english_descriptions_unchanged_through_the_language_module(demo_deck):
         assert describe(f, deck) == describe(f, deck, lang="en")
         d = describe(f, deck)
         assert d.short.startswith(f"Slide {f.slide_index}")
+
+
+# --- Kannada, Tamil and Malayalam ---------------------------------------------------------------
+import pytest  # noqa: E402
+
+REGIONAL = {"kn": (0x0C80, 0x0CFF), "ta": (0x0B80, 0x0BFF), "ml": (0x0D00, 0x0D7F)}
+ALLOWED_ASCII = {"Slide", "Proof", "NVDA", "LibreOffice", "PowerPoint", "pptx", "SOFFICE_PATH"}
+
+
+def _visible_text(html: str) -> str:
+    html = re.sub(r"<script.*?</script>", " ", html, flags=re.S)
+    html = re.sub(r"<[^>]+>", " ", html)
+    import html as h
+    return h.unescape(html)
+
+
+def _leftover_english(text: str) -> list[str]:
+    text = re.sub(r'"[^"]*"', " ", text)          # deck text stays as it is, in quotes
+    text = re.sub(r"\S+\.pptx", " ", text)        # file names
+    text = text.replace("SOFFICE_PATH", " ")       # a setting name, typed as is
+    words = re.findall(r"[A-Za-z]{3,}", text)
+    return [w for w in words if w not in ALLOWED_ASCII]
+
+
+def _script_share(text: str, block) -> float:
+    letters = [c for c in text if c.isalpha()]
+    ours = [c for c in letters if block[0] <= ord(c) <= block[1]]
+    return len(ours) / max(1, len(letters))
+
+
+@pytest.mark.parametrize("code", sorted(REGIONAL))
+def test_regional_catalogue_and_module_parity(code):
+    from slideproof.describe.lang import missing_names
+    assert ui_parity(code) == []
+    assert missing_names(code) == []
+    assert t(code, "draft_notice")
+
+
+@pytest.mark.parametrize("code", sorted(REGIONAL))
+def test_regional_report_and_result_read_in_the_language(code, client, demo_deck):
+    import time
+    with open(demo_deck[0], "rb") as fh:
+        r = client.post("/check", files={"file": ("demo_deck.pptx", fh.read())}, follow_redirects=False)
+    run_id = r.headers["location"].split("/")[2]
+    client.cookies.set("lang", code)
+    for _ in range(300):
+        if client.get(f"/runs/{run_id}/status").json()["state"] != "working":
+            break
+        time.sleep(0.1)
+    pages = {"report": client.get(f"/runs/{run_id}/report").text}
+    fixes = re.findall(r'value="(F\d:[^"]+)"', pages["report"])
+    client.post(f"/runs/{run_id}/export", data={"fix": fixes})
+    for _ in range(300):
+        if client.get(f"/runs/{run_id}/status").json()["state"] != "working":
+            break
+        time.sleep(0.1)
+    pages["result"] = client.get(f"/runs/{run_id}/result").text
+    pages["about"] = client.get("/about").text
+    pages["index"] = client.get("/").text
+    for name, html in pages.items():
+        assert f'<html lang="{code}">' in html, name
+        assert t(code, "draft_notice") in _visible_text(html), name
+        text = _visible_text(html)
+        if name == "index":  # the language list names English, and setup problems may list paths
+            text = text.replace("English", "")
+        assert _leftover_english(text) == [], (name, _leftover_english(text)[:15])
+        assert _script_share(text, REGIONAL[code]) >= 0.5, name
+
+
+@pytest.mark.parametrize("code", sorted(REGIONAL))
+def test_every_demo_finding_describes_in_the_language(code, demo_deck):
+    from slideproof.checks import run_checks
+    from slideproof.describe import describe
+    from slideproof.describe.lang import module
+    from slideproof.loader import load_deck
+    from slideproof.prioritise import prioritise
+    deck = load_deck(demo_deck[0])
+    findings = run_checks(deck, None)
+    grouped = prioritise(findings * 3, len(deck.slides)).visible  # exercises grouped wording
+    for f in findings + grouped:
+        d = describe(f, deck, lang=code)
+        d2 = describe(f, deck, intentional=True, lang=code)
+        d3 = describe(f, deck, marked=True, lang=code)
+        for s in (d.headline, d.full, d.short, d.fix_label or "", d.change_log or "", d2.full, d3.full):
+            assert _leftover_english(s) == [], s
+    L = module(code)
+    for s in deck.slides:
+        for line in L.slide_map(s, deck):
+            assert _leftover_english(line) == [], line
+    assert _leftover_english(L.intent_sentence({"intent_p": 0.93, "intent_repeats": 5,
+                                                "intent_reasons": ["repeats", "edges", "span",
+                                                                   "no_text", "behind", "layout"]})) == []
