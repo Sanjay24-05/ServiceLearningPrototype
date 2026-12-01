@@ -35,6 +35,7 @@
 {% if unchecked %}<p>{{ unchecked }}</p>{% endif %}
 {% if note %}<p>{{ note }}</p>{% endif %}
 {% if intent_note %}<p>{{ intent_note }}</p>{% endif %}
+<p><a href="/runs/{{ run.id }}/report.txt">{{ t(lang, "download_text_report") }}</a></p>
 <form method="post" action="/runs/{{ run.id }}/export">
 {% if v %}
 <h2>{{ t(lang, "visible_h", n=v) }}</h2>

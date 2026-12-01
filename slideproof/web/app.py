@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import FastAPI, Form, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -15,6 +16,7 @@ from slideproof.prioritise import prioritise
 from slideproof.demo_deck import build_demo_deck
 from slideproof.describe import describe
 from slideproof.describe.lang import module as lang_module
+from slideproof.describe.text_report import text_report
 from slideproof.describe.layout_map import slide_map
 from slideproof.describe.coverage import (cannot_check_sentence, checked_sentence,
                                           checks_run_items, not_checked_sentence, plural,
@@ -63,6 +65,12 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         reason = an.render.reason or ""
         key = REASON_KEYS.get(reason)
         return t(lang, "skipped_note", reason=t(lang, key) if key else reason)
+
+    def coverage_text(lang: str) -> str:
+        coverage = checked_sentence(lang)
+        if intent.available():
+            coverage += " " + t(lang, "intent_coverage")
+        return coverage
 
     def find(run_id: str) -> Run | None:
         try:
@@ -192,9 +200,7 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         rep = prioritise(an.findings, len(an.deck.slides), intent.threshold(),
                          frozenset(tuple(run.marked)))
         lang = lang_of(request)
-        coverage = checked_sentence(lang)
-        if intent.available():
-            coverage += " " + t(lang, "intent_coverage")
+        coverage = coverage_text(lang)
         return page(request, "report.html", run=run, rep=rep,
                     note=skipped_note(run.analysis, lang),
                     intent_note=t(lang, "intent_unavailable") if run.analysis.intent_note else None,
@@ -203,6 +209,21 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
                     visible=items(run, rep.visible, lang=lang),
                     minor=items(run, rep.minor, lang=lang),
                     intentional=items(run, rep.intentional, True, lang))
+
+    @app.get("/runs/{run_id}/report.txt")
+    def report_text(request: Request, run_id: str):
+        run = find(run_id)
+        if run is None or run.analysis is None:
+            return error(request, EXPIRED, 404)
+        lang = lang_of(request)
+        changes = ([line for _, line in change_lines(run, run.export, lang)]
+                   if run.export is not None else None)
+        body = text_report(run.analysis, lang, frozenset(tuple(run.marked)),
+                           coverage_text(lang), changes)
+        name = f"{Path(run.filename).stem} report ({lang}).txt"
+        return Response(body.replace("\n", "\r\n").encode("utf-8-sig"),
+                        media_type="text/plain; charset=utf-8",
+                        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"})
 
     def _mark(run_id: str, finding_id: str, request: Request, on: bool):
         run = find(run_id)

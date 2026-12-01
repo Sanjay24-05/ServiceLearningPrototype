@@ -65,6 +65,7 @@ UI: dict = {
     "summary": _summary,
     "finding_title": "ஸ்லைடு {n}: {headline}",
     "finding_title_named": 'ஸ்லைடு {n}, "{title}": {headline}',
+    "download_text_report": "இந்த அறிக்கையை உரையாகப் பதிவிறக்கவும்",
     "fix_legend": "இந்தச் சிக்கலுக்கான திருத்தம்",
     "no_fix": "இதற்குத் தானியங்கித் திருத்தம் இல்லை.",
     "mark_button": "வேண்டுமென்றே செய்தது எனக் குறிக்கவும்",

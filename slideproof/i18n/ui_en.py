@@ -86,6 +86,7 @@ UI: dict = {
     "summary": _summary,
     "finding_title": "Slide {n}: {headline}",
     "finding_title_named": 'Slide {n}, "{title}": {headline}',
+    "download_text_report": "Download this report as text",
     "fix_legend": "Fix for this problem",
     "no_fix": "No automatic fix for this one.",
     "mark_button": "Mark as intentional",

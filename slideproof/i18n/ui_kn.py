@@ -65,6 +65,7 @@ UI: dict = {
     "summary": _summary,
     "finding_title": "ಸ್ಲೈಡ್ {n}: {headline}",
     "finding_title_named": 'ಸ್ಲೈಡ್ {n}, "{title}": {headline}',
+    "download_text_report": "ಈ ವರದಿಯನ್ನು ಪಠ್ಯವಾಗಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
     "fix_legend": "ಈ ಸಮಸ್ಯೆಗೆ ಸರಿಪಡಿಕೆ",
     "no_fix": "ಇದಕ್ಕೆ ಸ್ವಯಂಚಾಲಿತ ಸರಿಪಡಿಕೆ ಇಲ್ಲ.",
     "mark_button": "ಉದ್ದೇಶಪೂರ್ವಕ ಎಂದು ಗುರುತಿಸಿ",
