@@ -20,6 +20,8 @@ heading level 2: How accurate the model is
 text: On synthetic test decks it never saw, it kept 98% of planted mistakes in the main lists and recognised 94% of deliberate designs. All training data is synthetic; see the model card.
 heading level 2: How fixes work
 text: Fixes are only applied to a copy of your file, never the original. After fixing, Slide Proof checks the copy again and undoes any fix that did not work or that caused a new visible problem for that object.
+heading level 2: Hearing Slide Proof in your language
+text: Slide Proof marks each page with its language, and NVDA switches voice automatically. The voice must know the language: NVDA's built-in eSpeak NG voice speaks Kannada, Tamil and Malayalam. To choose it, press NVDA+Ctrl+S and pick eSpeak NG. Automatic language switching is in NVDA's speech settings and is on by default.
 heading level 2: Your privacy
 text: Your file stays on this computer. Nothing is uploaded to the internet, and files from earlier sessions are deleted each time Slide Proof starts.
 heading level 2: What it cannot do yet

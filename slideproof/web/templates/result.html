@@ -1,48 +1,48 @@
 {% extends "base.html" %}
-{% block title %}{% if none_selected %}No copy made{% elif ex.output %}Corrected copy created{% else %}No corrected copy created{% endif %} – Slide Proof{% endblock %}
+{% block title %}{% if none_selected %}{{ t(lang, "no_copy_title") }}{% elif ex.output %}{{ t(lang, "copy_title") }}{% else %}{{ t(lang, "no_corrected_title") }}{% endif %} – {{ t(lang, "brand") }}{% endblock %}
 {% block content %}
 {% if none_selected %}
-<h1 tabindex="-1" id="top">No copy made</h1>
+<h1 tabindex="-1" id="top">{{ t(lang, "no_copy_title") }}</h1>
 <script>
 document.getElementById("top").focus();
 </script>
-<p>No fixes were selected, so no copy was made.</p>
-<p><a href="/runs/{{ run.id }}/report">Back to the report</a></p>
-<p><a href="/">Check another file</a></p>
+<p>{{ t(lang, "none_selected") }}</p>
+<p><a href="/runs/{{ run.id }}/report">{{ t(lang, "back_report") }}</a></p>
+<p><a href="/">{{ t(lang, "check_another") }}</a></p>
 {% else %}
 {% if ex.output %}
-<h1 tabindex="-1" id="top">Corrected copy created</h1>
+<h1 tabindex="-1" id="top">{{ t(lang, "copy_title") }}</h1>
 {% else %}
-<h1 tabindex="-1" id="top">No corrected copy created</h1>
+<h1 tabindex="-1" id="top">{{ t(lang, "no_corrected_title") }}</h1>
 {% endif %}
 <script>
 document.getElementById("top").focus();
 </script>
-<p>{{ ex.applied|length|plural("fix", "fixes") }} applied. {{ ex.resolved|plural("problem") }} resolved. {{ ex.new_visible|plural("new problem") }} among the problems this version checks.</p>
+<p>{{ t(lang, "result_counts", applied=ex.applied|length, resolved=ex.resolved, new=ex.new_visible) }}</p>
 {% if not ex.output and not rolled %}
-<p>No corrected copy was made because no fix could be applied.</p>
+<p>{{ t(lang, "none_applied") }}</p>
 {% endif %}
 {% if rolled %}
-<h2>Fixes that could not be applied safely</h2>
+<h2>{{ t(lang, "rolled_h") }}</h2>
 <ul>
-{% for headline, reason in rolled %}<li>Couldn't safely fix: {{ headline }}. Reason: {{ reason }}.</li>
+{% for headline, reason in rolled %}<li>{{ t(lang, "rolled_item", headline=headline, reason=reason) }}</li>
 {% endfor %}</ul>
 {% endif %}
 {% if changes %}
-<h2>Changes made</h2>
+<h2>{{ t(lang, "changes_h") }}</h2>
 <ul>
 {% for c in changes %}<li>{{ c }}</li>
 {% endfor %}</ul>
 {% if compare %}
-<details><summary>Show the changed slides</summary>
-<p>Each picture shows the original slide on the left and the corrected slide on the right.</p>
+<details><summary>{{ t(lang, "show_changed") }}</summary>
+<p>{{ t(lang, "compare_intro") }}</p>
 {% for src, alt in compare %}<p><img src="{{ src }}" alt="{{ alt }}"></p>
 {% endfor %}</details>
 {% endif %}
 {% endif %}
 {% if ex.output %}
-<p><a href="/runs/{{ run.id }}/download">Download {{ stem }} (checked).pptx</a></p>
+<p><a href="/runs/{{ run.id }}/download">{{ t(lang, "download_copy", stem=stem) }}</a></p>
 {% endif %}
-<p><a href="/">Check another file</a></p>
+<p><a href="/">{{ t(lang, "check_another") }}</a></p>
 {% endif %}
 {% endblock %}

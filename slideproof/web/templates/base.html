@@ -1,15 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ lang }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}Slide Proof{% endblock %}</title>
+<title>{% block title %}{{ t(lang, "brand") }}{% endblock %}</title>
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <main>
+{% if t(lang, "draft_notice") %}<p class="draft">{{ t(lang, "draft_notice") }}</p>
+{% endif %}
 {% block content %}{% endblock %}
 </main>
-<footer><p><a href="/about">How Slide Proof works</a></p></footer>
+<footer><p><a href="/about">{{ t(lang, "footer_about") }}</a></p></footer>
 </body>
 </html>

@@ -1,26 +1,28 @@
 {% extends "base.html" %}
-{% block title %}How Slide Proof works – Slide Proof{% endblock %}
+{% block title %}{{ t(lang, "about_title") }}{% endblock %}
 {% block content %}
-<h1>How Slide Proof works</h1>
-<p>Slide Proof checks how your slides will look to a sighted audience and tells you, in words, what a sighted person would notice. It can also fix some problems for you, on a copy.</p>
-<h2>What it checks</h2>
+<h1>{{ t(lang, "about_h1") }}</h1>
+<p>{{ t(lang, "about_intro") }}</p>
+<h2>{{ t(lang, "about_checks_h") }}</h2>
 <ul>
 {% for c in checks %}<li>{{ c }}</li>
 {% endfor %}</ul>
 <p>{{ not_checked }}</p>
 {% if accuracy %}
-<h2>What "Probably intentional" means</h2>
-<p>Some things that look like mistakes are deliberate design: a logo that bleeds off a corner, a band that runs along an edge, a background shape behind everything. Slide Proof has a small model that runs on this computer and learned from example decks which patterns usually look deliberate. When it is fairly sure, the finding goes under "Probably intentional" with the reasons. Nothing is hidden: it is still listed and counted, and its fix is available but not ticked for you. The model learned from synthetic example decks, so it is a guess; check those findings if you are unsure.</p>
-<h2>How accurate the model is</h2>
-<p>On synthetic test decks it never saw, it kept {{ accuracy.mistake_recall }}% of planted mistakes in the main lists and recognised {{ accuracy.deliberate_recall }}% of deliberate designs. All training data is synthetic; see the model card.</p>
+<h2>{{ t(lang, "about_intent_h") }}</h2>
+<p>{{ t(lang, "about_intent_p") }}</p>
+<h2>{{ t(lang, "about_accuracy_h") }}</h2>
+<p>{{ t(lang, "about_accuracy_p", mistake=accuracy.mistake_recall, deliberate=accuracy.deliberate_recall) }}</p>
 {% endif %}
-<h2>How fixes work</h2>
-<p>Fixes are only applied to a copy of your file, never the original. After fixing, Slide Proof checks the copy again and undoes any fix that did not work or that caused a new visible problem for that object.</p>
-<h2>Your privacy</h2>
-<p>Your file stays on this computer. Nothing is uploaded to the internet, and files from earlier sessions are deleted each time Slide Proof starts.</p>
-<h2>What it cannot do yet</h2>
+<h2>{{ t(lang, "about_fixes_h") }}</h2>
+<p>{{ t(lang, "about_fixes_p") }}</p>
+<h2>{{ t(lang, "about_voice_h") }}</h2>
+<p>{{ t(lang, "about_voice_p") }}</p>
+<h2>{{ t(lang, "about_privacy_h") }}</h2>
+<p>{{ t(lang, "about_privacy_p") }}</p>
+<h2>{{ t(lang, "about_cannot_h") }}</h2>
 <ul>
 <li>{{ cannot_check }}</li>
 </ul>
-<p><a href="/">Check a presentation</a></p>
+<p><a href="/">{{ t(lang, "about_check_link") }}</a></p>
 {% endblock %}

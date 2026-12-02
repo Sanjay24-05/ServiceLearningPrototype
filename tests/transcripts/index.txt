@@ -8,4 +8,6 @@ file upload: PowerPoint file (.pptx)
 button: Check slides
 heading level 2: No file to hand?
 button: Try the demo presentation
+text: Language
+button: Change language
 link: How Slide Proof works

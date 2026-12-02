@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Problem – Slide Proof{% endblock %}
+{% block title %}{{ t(lang, "problem_title") }}{% endblock %}
 {% block content %}
-<h1>Slide Proof</h1>
+<h1>{{ t(lang, "brand") }}</h1>
 <p role="alert">{{ message }}</p>
-<p><a href="/">Check another file</a></p>
+<p><a href="/">{{ t(lang, "check_another") }}</a></p>
 {% endblock %}

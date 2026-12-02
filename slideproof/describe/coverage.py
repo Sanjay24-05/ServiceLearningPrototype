@@ -1,6 +1,8 @@
 """Plain-language statements about what this version of the tool does and does not check."""
 from __future__ import annotations
 
+from slideproof.i18n import t
+
 CHECKS_RUN = ("objects that stick out past the slide edge", "stretched pictures",
               "overlapping objects", "low-resolution pictures", "titles out of line with the rest",
               "stray fonts", "empty or stray objects", "text that overflows its box", "small text",
@@ -26,29 +28,24 @@ def _join(items, comma: bool = False, word: str = "and") -> str:
     return ", ".join(items[:-1]) + (f", {word} " if comma else f" {word} ") + items[-1]
 
 
-def checks_run_items() -> list[str]:
-    """CHECKS_RUN with the first letter capitalised, for list items."""
-    return [x[0].upper() + x[1:] for x in CHECKS_RUN]
+def checks_run_items(lang: str = "en") -> list[str]:
+    """The checks, one list item each, in the given language."""
+    return t(lang, "checks_run")
 
 
-def not_checked_sentence() -> str:
-    return f"Not checked yet: {_join(NOT_CHECKED_YET)}."
+def not_checked_sentence(lang: str = "en") -> str:
+    return t(lang, "not_checked_sentence")
 
 
-def cannot_check_sentence() -> str:
-    # Join the items with "or"; never rewrite an "and" inside an item.
-    return f"It does not check {_join(NOT_CHECKED_YET, word='or')} yet."
+def cannot_check_sentence(lang: str = "en") -> str:
+    return t(lang, "cannot_check_sentence")
 
 
-def checked_sentence() -> str:
-    n = len(CHECKS_RUN)
-    lead = f"This version checks {_NUMBER_WORDS.get(n, str(n))} thing{'' if n == 1 else 's'}: "
-    return (f"{lead}{_join(CHECKS_RUN, comma=True)}. "
-            f"{_join(x.capitalize() if i == 0 else x for i, x in enumerate(NOT_CHECKED_YET))} "
-            f"{'is' if len(NOT_CHECKED_YET) == 1 else 'are'} not checked yet.")
+def checked_sentence(lang: str = "en") -> str:
+    return t(lang, "checked_sentence")
 
 
-def unchecked_sentence(deck) -> str | None:
+def unchecked_sentence(deck, lang: str = "en") -> str | None:
     """Mention objects that were skipped or are opaque (charts, tables, other)."""
     count = 0
     slides: list[int] = []
@@ -59,9 +56,7 @@ def unchecked_sentence(deck) -> str | None:
             slides.append(s.index)
     if not count:
         return None
-    word = "slide" if len(slides) == 1 else "slides"
-    return (f"Some objects could not be checked: {plural(count, 'object')} "
-            f"on {word} {_join(str(i) for i in slides)}.")
+    return t(lang, "unchecked_sentence", count=count, slides=slides)
 
 
 INTENT_COVERAGE = ('A small on-device model sorts findings that look like deliberate design '

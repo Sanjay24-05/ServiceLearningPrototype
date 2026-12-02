@@ -211,3 +211,20 @@ def test_result_with_before_after_has_no_serious_axe_violations(
         assert alt and " before and after: " in alt
         assert imgs.nth(i).evaluate("el => el.complete && el.naturalWidth > 0")
     assert_no_serious(page, f"result with before/after, open ({scheme})")
+
+
+@pytest.mark.parametrize("code", ["kn", "ta", "ml"])
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_regional_pages_have_no_serious_axe_violations(live_server, demo_deck, page, code, scheme):
+    page.emulate_media(color_scheme=scheme)
+    page.goto(live_server + f"/?lang={code}")
+    assert page.evaluate("document.documentElement.lang") == code
+    assert_no_serious(page, f"index {code} ({scheme})")
+    page.set_input_files("#file", str(demo_deck[0]))
+    page.locator("form[action='/check'] button").click()
+    page.wait_for_url("**/report", timeout=NAV_TIMEOUT)
+    assert page.evaluate("document.documentElement.lang") == code
+    assert_no_serious(page, f"report {code} ({scheme})")
+    page.locator("form[action$='/export'] > button").click()
+    page.wait_for_url("**/result", timeout=NAV_TIMEOUT)
+    assert_no_serious(page, f"result {code} ({scheme})")

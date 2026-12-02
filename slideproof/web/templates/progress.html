@@ -1,13 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Checking {{ run.filename }} – Slide Proof{% endblock %}
+{% block title %}{{ t(lang, "checking_title", name=run.filename) }}{% endblock %}
 {% block content %}
-<h1>Checking {{ run.filename }}</h1>
+<h1>{{ t(lang, "checking_h1", name=run.filename) }}</h1>
 {% if snap.state == "error" %}
 <p role="alert">{{ snap.message }}</p>
-<p><a href="/">Check another file</a></p>
+<p><a href="/">{{ t(lang, "check_another") }}</a></p>
 {% else %}
 <p role="status" id="status">{{ snap.message }}</p>
-<noscript><p><a href="/runs/{{ run.id }}/{{ 'result' if run.export else 'report' }}">Show the report when ready</a></p></noscript>
-<script src="/static/progress.js" data-status-url="/runs/{{ run.id }}/status"></script>
+<noscript><p><a href="/runs/{{ run.id }}/{{ 'result' if run.export else 'report' }}">{{ t(lang, "show_when_ready") }}</a></p></noscript>
+<script src="/static/progress.js" data-status-url="/runs/{{ run.id }}/status" data-check-another="{{ t(lang, "check_another") }}"></script>
 {% endif %}
 {% endblock %}

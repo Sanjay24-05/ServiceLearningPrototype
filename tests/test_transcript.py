@@ -52,3 +52,11 @@ def test_result_transcript(live_server, demo_deck, page):  # noqa: F811
     page.get_by_role("button", name="Create corrected copy").click()
     page.wait_for_url("**/result", timeout=NAV_TIMEOUT)
     check("result", page)
+
+
+def test_report_transcript_kannada(live_server, demo_deck, page):  # noqa: F811
+    page.goto(live_server + "/?lang=kn")
+    page.set_input_files("#file", str(demo_deck[0]))
+    page.locator("form[action='/check'] button").click()
+    page.wait_for_url("**/report", timeout=NAV_TIMEOUT)
+    check("report_kn", page)

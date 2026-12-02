@@ -37,7 +37,7 @@ class ExportResult:
 
 def export_and_verify(original: Analysis, selected: list[Fix], out: Path,
                       run_dir: Path,
-                      progress: Callable[[str], None] = lambda m: None
+                      progress: Callable[..., None] = lambda key, **kw: None
                       ) -> ExportResult:
     active = list(selected)
     rolled_back: list[tuple[Fix, str]] = []
@@ -48,7 +48,7 @@ def export_and_verify(original: Analysis, selected: list[Fix], out: Path,
             if out.exists():
                 out.unlink()
             return ExportResult(None, [], rolled_back, 0, 0, None)
-        progress("Applying fixes…")
+        progress("progress_applying")
         try:
             apply_fixes(original.deck.path, out, active)
         except Exception:
@@ -56,7 +56,7 @@ def export_and_verify(original: Analysis, selected: list[Fix], out: Path,
                 out.unlink()
             raise
         after = analyse(out, run_dir / f"verify{attempt}",
-                        lambda m: progress("Checking the corrected copy: " + m))
+                        lambda key, **kw: progress("progress_copy", inner=(key, kw)))
         after_keys = {f.key for f in after.findings}
         bad: list[tuple[Fix, str]] = []
         new_visible = [f for f in after.findings

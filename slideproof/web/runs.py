@@ -1,6 +1,8 @@
 """In-memory run store, background jobs and startup checks."""
 from __future__ import annotations
 
+from slideproof.i18n import fmt, t
+
 import os
 import shutil
 import threading
@@ -24,7 +26,7 @@ class Run:
     filename: str
     dir: Path
     state: Literal["working", "done", "error"] = "working"
-    message: str = "Starting…"
+    message: object = ("progress_starting", {})  # (key, kwargs) in the catalogue
     next_url: str | None = None
     analysis: Analysis | None = None
     export: ExportResult | None = None
@@ -54,8 +56,8 @@ class RunStore:
         with self._lock:
             return self._runs[run_id]
 
-    def start(self, run: Run, fn: Callable[[Callable[[str], None]], str],
-              message: str = "Starting…", clear_export: bool = False) -> bool:
+    def start(self, run: Run, fn: Callable[[Callable[..., None]], str],
+              message: str = "progress_starting", clear_export: bool = False) -> bool:
         """Run fn(progress) in a daemon thread; fn returns the next URL.
 
         Returns False, starting nothing, if a job is already running for run.
@@ -65,21 +67,21 @@ class RunStore:
                 return False
             run.job_active = True
             run.state, run.message, run.next_url, run.error = (
-                "working", message, None, None)
+                "working", (message, {}), None, None)
             if clear_export:
                 run.export = None
 
-        def progress(msg: str) -> None:
+        def progress(key: str, **kw) -> None:
             with self._lock:
-                run.message = msg
+                run.message = (key, kw)
 
         def work() -> None:
             try:
                 nxt = fn(progress)
             except DeckError as e:
-                self._fail(run, str(e))
+                self._fail(run, (e.key, e.kw))
             except Exception:
-                self._fail(run, GENERIC_ERROR)
+                self._fail(run, ("err_generic", {}))
             else:
                 with self._lock:
                     run.state, run.next_url = "done", nxt
@@ -90,13 +92,13 @@ class RunStore:
         threading.Thread(target=work, daemon=True).start()
         return True
 
-    def _fail(self, run: Run, msg: str) -> None:
+    def _fail(self, run: Run, msg) -> None:
         with self._lock:
             run.state, run.error, run.message = "error", msg, msg
 
-    def snapshot(self, run: Run) -> dict:
+    def snapshot(self, run: Run, lang: str = "en") -> dict:
         with self._lock:
-            return {"state": run.state, "message": run.message,
+            return {"state": run.state, "message": fmt(lang, run.message),
                     "next": run.next_url}
 
 
@@ -128,12 +130,10 @@ def _font_dirs() -> list[Path]:
     return dirs
 
 
-def startup_check() -> list[str]:
+def startup_check(lang: str = "en") -> list[str]:
     problems: list[str] = []
     if find_soffice() is None:
-        problems.append(
-            "LibreOffice was not found. Text overflow, contrast and text size checks "
-            "will be skipped. Install LibreOffice 7.6 or later, or set SOFFICE_PATH.")
+        problems.append(t(lang, "lo_missing"))
     names: list[str] = []
     for d in _font_dirs():
         try:
@@ -142,6 +142,5 @@ def startup_check() -> list[str]:
             pass
     for prefix, label in _FONTS:
         if not any(n.lower().startswith(prefix.lower()) for n in names):
-            problems.append(f"The {label} font is not installed; text "
-                            "measurements may be less accurate.")
+            problems.append(t(lang, "font_missing", label=label))
     return problems

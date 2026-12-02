@@ -92,7 +92,9 @@ def _change_log(f: Finding, label: str, el) -> str | None:
 
 
 def describe(finding: Finding, deck, intentional: bool = False,
-             marked: bool = False) -> Description:
+             marked: bool = False, lang: str = "en") -> Description:
+    from slideproof.describe.lang import module
+    L = module(lang)
     f = finding
     n = f.slide_index
     grouped = "grouped" in f.measurements
@@ -100,31 +102,32 @@ def describe(finding: Finding, deck, intentional: bool = False,
     el = None
     if not grouped:
         el = deck.element(f.element_ids[0])
-        label = element_label(el, _slide_of(deck, f.slide_index))
-        loc = grid_location(el.bbox, deck.slide_rect)
+        label = L.element_label(el, _slide_of(deck, f.slide_index))
+        loc = L.grid_location(el.bbox, deck.slide_rect)
 
     if grouped:
         c = f.measurements["grouped"]
-        h, fl = GROUPED.get(f.check_id, FALLBACK)
-        headline, full = h.format(c=c, conf=f.confidence), fl.format(c=c, conf=f.confidence)
-    elif f.check_id in COPY:
-        headline, full = COPY[f.check_id](f, Ctx(deck, _slide_of(deck, n), el, label, loc))
+        h, fl = L.GROUPED.get(f.check_id, L.FALLBACK)
+        conf = L.conf_word(f.confidence)
+        headline, full = h.format(c=c, conf=conf), fl.format(c=c, conf=conf)
+    elif f.check_id in L.COPY:
+        headline, full = L.COPY[f.check_id](f, Ctx(deck, _slide_of(deck, n), el, label, loc, L))
     else:
-        headline, full = FALLBACK[0], FALLBACK[1].format(conf=f.confidence)
+        headline, full = L.FALLBACK[0], L.FALLBACK[1].format(conf=L.conf_word(f.confidence))
 
     if marked:
-        full = f"{full} You marked this as intentional."
+        full = f"{full} {L.marked_sentence()}"
     elif grouped and intentional:
-        full = f"{full} {INTENT_GROUPED}"
+        full = f"{full} {L.INTENT_GROUPED}"
     elif intentional and "intent_p" in f.measurements:
-        full = f"{full} {intent_sentence(f.measurements)}"
+        full = f"{full} {L.intent_sentence(f.measurements)}"
 
     slide = _slide_of(deck, n)
-    prefix = f"Slide {n} (hidden slide)" if slide.hidden else f"Slide {n}"
+    prefix = L.slide_prefix(n, slide.hidden)
     return Description(
         headline=headline,
         short=f"{prefix}: {headline}",
         full=full,
-        fix_label=_fix_label(f, label, el),
-        change_log=None if grouped else _change_log(f, label, el),
+        fix_label=L.fix_label(f, label, el),
+        change_log=None if grouped else L.change_log(f, label, el),
     )
