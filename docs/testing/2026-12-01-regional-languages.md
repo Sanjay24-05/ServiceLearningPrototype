@@ -64,3 +64,19 @@ NVDA's menus are also available in Kannada, Tamil and Malayalam (NVDA menu, Pref
 - The translations are drafts, with no native-speaker review yet.
 - Before/after picture descriptions stay in the language that was chosen when the corrected copy was made.
 - If NVDA uses a voice without the language, NVDA announces "(not supported)" and the text may be skipped or misread. Slide Proof cannot change the user's voice.
+
+## Follow-up NVDA check (2026-12-03, eSpeak NG, Kannada report)
+
+Run after the WCAG audit fixes (`a11y-fixes`). NVDA's log was searched for Kannada text spoken under a non-Kannada language.
+
+**Works:**
+- Quoted deck names inside Kannada sentences switch to English and back mid-sentence, e.g. "ಸ್ಲೈಡ್ 4," (Kannada), `"Our team"` (English), ": ಚಿತ್ರ" (Kannada), `"Team photo"` (English). This applies in headings, finding text, button names and the layout summaries.
+- "Mark as intentional" and "Layout of slide N" now carry their finding in their own name, which is spoken in Kannada. Before this, the finding was given as an `aria-describedby` description, and NVDA spoke that in its own interface language (English).
+
+**Still spoken with NVDA's English voice** (17 cases in the run; the same before and after the fix):
+- Fix checkbox labels, and the "Fix for this problem" group name.
+- The file field's name.
+- Live progress messages (`role="status"`).
+- Page titles, announced when a page loads.
+
+When a name comes from a separate `<label>` or `<legend>`, or for live-region and title announcements, NVDA appears to drop the page's language. Names that come from an element's own content keep it. This needs a workaround, or a report to NV Access; neither has been tried yet.

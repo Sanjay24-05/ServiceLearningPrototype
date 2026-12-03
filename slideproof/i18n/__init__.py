@@ -5,6 +5,7 @@ whose shape depends on numbers (plurals, optional parts). Each language owns its
 """
 from __future__ import annotations
 
+import re
 from importlib import import_module
 
 LANGS = {"en": "English", "kn": "ಕನ್ನಡ", "ta": "தமிழ்", "ml": "മലയാളം"}
@@ -59,3 +60,27 @@ def fmt(lang: str, msg) -> str:
         return msg
     key, kw = msg
     return t(lang, key, **{k: fmt(lang, v) if isinstance(v, tuple) else v for k, v in kw.items()})
+
+
+_QUOTED = re.compile(r"&#34;(.*?)&#34;")
+_FILE = re.compile(r"(?<![\w&#;])([\w.\- ()]*?\.pptx)\b")
+_LATIN = re.compile(r"[A-Za-z]")
+_INDIC = re.compile(r"[\u0B80-\u0D7F]")
+
+
+def deck_html(lang: str, text) -> "Markup":
+    """Escaped text for a page; on a non-English page, quoted deck text and file names written in
+    Latin script are wrapped in <span lang="en"> so a screen reader reads them with an English voice
+    (WCAG 3.1.2). The deck's own language is unknown, so Latin script is taken to be English."""
+    from markupsafe import Markup, escape
+    html = str(escape(text))
+    if lang == DEFAULT:
+        return Markup(html)
+
+    def latin(s: str) -> bool:
+        return bool(_LATIN.search(s)) and not _INDIC.search(s)
+
+    html = _QUOTED.sub(lambda m: f'<span lang="en">&#34;{m.group(1)}&#34;</span>'
+                       if latin(m.group(1)) else m.group(0), html)
+    return Markup(_FILE.sub(lambda m: f'<span lang="en">{m.group(1)}</span>'
+                            if latin(m.group(1)) else m.group(0), html))

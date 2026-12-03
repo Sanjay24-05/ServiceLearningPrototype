@@ -4,25 +4,25 @@
 {% set k = rep.intentional|length %}
 {% macro finding_list(items) %}
 {% for it in items %}
-<section aria-labelledby="{{ it.f.id }}">
-<h3 id="{{ it.f.id }}" tabindex="-1">{{ it.title }}</h3>
-<p>{{ it.d.full }}</p>
+<section>
+<h3 id="{{ it.f.id }}" tabindex="-1">{{ deck(lang, it.title) }}</h3>
+<p>{{ deck(lang, it.d.full) }}</p>
 {% if it.f.fix and not it.marked %}
 <fieldset><legend>{{ t(lang, "fix_legend") }}</legend>
-<input type="checkbox" name="fix" value="{{ it.f.fix.fix_id }}" id="fix-{{ it.f.id }}"{% if it.preticked and it.f.fix.safety == "safe" %} checked{% endif %}>
-<label for="fix-{{ it.f.id }}">{{ it.d.fix_label }}</label>
+<input type="checkbox" name="fix" value="{{ it.f.fix.fix_id }}" id="fix-{{ it.f.id }}"{% if it.checked %} checked{% endif %}>
+<label for="fix-{{ it.f.id }}">{% if lang != "en" %}<span lang="{{ lang }}">{{ deck(lang, it.d.fix_label) }}</span>{% else %}{{ deck(lang, it.d.fix_label) }}{% endif %}</label>
 </fieldset>
 {% elif not it.f.fix %}
 <p>{{ t(lang, "no_fix") }}</p>
 {% endif %}
 {% if it.marked %}
-<button form="mark-{{ it.f.id }}" aria-describedby="{{ it.f.id }}">{{ t(lang, "unmark_button") }}</button>
+<button formaction="/runs/{{ run.id }}/unmark/{{ it.f.id }}" formmethod="post">{{ t(lang, "unmark_button") }}<span class="visually-hidden">: {{ deck(lang, it.title) }}</span></button>
 {% elif it.markable %}
-<button form="mark-{{ it.f.id }}" aria-describedby="{{ it.f.id }}">{{ t(lang, "mark_button") }}</button>
+<button formaction="/runs/{{ run.id }}/mark/{{ it.f.id }}" formmethod="post">{{ t(lang, "mark_button") }}<span class="visually-hidden">: {{ deck(lang, it.title) }}</span></button>
 {% endif %}
-<details><summary>{{ t(lang, "layout_of", n=it.f.slide_index) }}</summary>
+<details><summary>{{ t(lang, "layout_of", n=it.f.slide_index) }}<span class="visually-hidden">: {{ deck(lang, it.title) }}</span></summary>
 <ol>
-{% for line in it.layout %}<li>{{ line }}</li>
+{% for line in it.layout %}<li>{{ deck(lang, line) }}</li>
 {% endfor %}</ol>
 </details>
 </section>
@@ -30,13 +30,16 @@
 {% endmacro %}
 {% block title %}{{ t(lang, "report_title", name=run.filename, v=v) }}{% endblock %}
 {% block content %}
-<h1 tabindex="-1" id="top">{{ t(lang, "report_h1", name=run.filename) }}</h1>
+<h1 tabindex="-1" id="top">{{ deck(lang, t(lang, "report_h1", name=run.filename)|string) }}</h1>
+{% if moved %}<p role="status">{{ moved }}</p>{% endif %}
 <p>{{ t(lang, "summary", slides=rep.slides_checked, v=v, m=m, k=k, sv=rep.slides_with_visible, coverage=coverage) }}</p>
 {% if unchecked %}<p>{{ unchecked }}</p>{% endif %}
 {% if note %}<p>{{ note }}</p>{% endif %}
 {% if intent_note %}<p>{{ intent_note }}</p>{% endif %}
 <p><a href="/runs/{{ run.id }}/report.txt">{{ t(lang, "download_text_report") }}</a></p>
 <form method="post" action="/runs/{{ run.id }}/export">
+<button class="default-submit" tabindex="-1" aria-hidden="true">{{ t(lang, "create_copy") }}</button>
+<input type="hidden" name="choices" value="1">
 {% if v %}
 <h2>{{ t(lang, "visible_h", n=v) }}</h2>
 {{ finding_list(visible) }}
@@ -54,9 +57,6 @@
 <p>{{ t(lang, "apply_p") }}</p>
 <button>{{ t(lang, "create_copy") }}</button>
 </form>
-{% for it in visible + minor + intentional %}{% if it.marked or it.markable %}
-<form id="mark-{{ it.f.id }}" method="post" action="/runs/{{ run.id }}/{{ 'unmark' if it.marked else 'mark' }}/{{ it.f.id }}"></form>
-{% endif %}{% endfor %}
 <script>
 var t = null;
 try { t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) {}

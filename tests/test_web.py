@@ -262,7 +262,8 @@ def test_file_input_not_required(client):
 def test_submit_without_file_field_gives_400(client):
     r = client.post("/check", data={})
     assert r.status_code == 400
-    assert 'role="alert"' in r.text and "Check another file" in r.text
+    # shown on the start page, next to the file field (WCAG audit 2026-12-03, #4)
+    assert 'role="alert"' in r.text and 'action="/check"' in r.text
     assert "Choose a PowerPoint file (.pptx) first." in r.text
 
 
@@ -284,8 +285,8 @@ def test_report_has_layout_details(client, demo_deck):
     run_id = upload(client, "demo.pptx", demo_deck[0].read_bytes())
     wait_done(client, run_id)
     rep = client.get(f"/runs/{run_id}/report").text
-    assert "<summary>Layout of slide 4</summary>" in rep
-    assert re.search(r"<summary>Layout of slide 4</summary>\s*<ol>\s*<li>The title, in the top", rep)
+    assert re.search(r'<summary>Layout of slide 4<span class="visually-hidden">: Slide 4, [^<]*</span></summary>', rep)
+    assert re.search(r'<summary>Layout of slide 4<span class="visually-hidden">[^<]*</span></summary>\s*<ol>\s*<li>The title, in the top', rep)
 
 
 def _logo_run(client, tmp_path):
@@ -387,7 +388,7 @@ def test_startup_note_names_the_skipped_checks(monkeypatch, tmp_path):
 
 
 def _first_mark_target(rep):
-    return re.search(r'<button form="mark-([^"]+)"[^>]*>Mark as intentional', rep).group(1)
+    return re.search(r'formaction="/runs/[^/]+/mark/([^"]+)"[^>]*>Mark as intentional', rep).group(1)
 
 
 def test_mark_moves_finding_and_unmark_restores(client, demo_deck):
@@ -395,27 +396,27 @@ def test_mark_moves_finding_and_unmark_restores(client, demo_deck):
     wait_done(client, run_id)
     rep = client.get(f"/runs/{run_id}/report").text
     assert "probably intentional" not in rep
-    assert '>Mark as intentional</button>' in rep
+    assert '>Mark as intentional<span class="visually-hidden">' in rep
     fid = _first_mark_target(rep)
     r = client.post(f"/runs/{run_id}/mark/{fid}", follow_redirects=False)
     assert r.status_code == 303
-    assert r.headers["location"] == f"/runs/{run_id}/report#{fid}"
+    assert r.headers["location"] == f"/runs/{run_id}/report?moved=intentional#{fid}"
     again = client.post(f"/runs/{run_id}/mark/{fid}", follow_redirects=False)
     assert again.status_code == 303
     rep2 = client.get(f"/runs/{run_id}/report").text
     assert "1 probably intentional" in rep2
     assert "You marked this as intentional." in rep2
-    assert f'action="/runs/{run_id}/unmark/{fid}"' in rep2
+    assert f'formaction="/runs/{run_id}/unmark/{fid}"' in rep2
     assert "Move back to the main list" in rep2
-    assert f'action="/runs/{run_id}/mark/{fid}"' not in rep2
-    sec = rep2[rep2.index(f'aria-labelledby="{fid}"'):]
+    assert f'formaction="/runs/{run_id}/mark/{fid}"' not in rep2
+    sec = rep2[rep2.index(f'<h3 id="{fid}"'):]
     sec = sec[:sec.index("</section>")]
     assert not re.search(r'type="checkbox"[^>]*\schecked', sec)
     assert f'<h3 id="{fid}" tabindex="-1">' in rep2
     client.post(f"/runs/{run_id}/unmark/{fid}", follow_redirects=False)
     rep3 = client.get(f"/runs/{run_id}/report").text
     assert "probably intentional" not in rep3
-    assert f'action="/runs/{run_id}/mark/{fid}"' in rep3
+    assert f'formaction="/runs/{run_id}/mark/{fid}"' in rep3
 
 
 def test_mark_unknown_ids_404(client, demo_deck):
@@ -431,7 +432,7 @@ def test_export_ignores_fix_of_marked_finding(client, demo_deck):
     wait_done(client, run_id)
     rep = client.get(f"/runs/{run_id}/report").text
     fid = None
-    for m in re.finditer(r'<section aria-labelledby="([^"]+)">(.*?)</section>', rep, re.S):
+    for m in re.finditer(r'<section>\s*<h3 id="([^"]+)"(.*?)</section>', rep, re.S):
         fx = re.search(r'name="fix" value="(F\d:[^"]+)"', m.group(2))
         if fx and ">Mark as intentional<" in m.group(2):
             fid, fix = m.group(1), fx.group(1)
@@ -457,19 +458,18 @@ def test_focus_script_comes_after_the_headings(client, demo_deck):
     assert "try" in rep[rep.rindex("<script>"):]
 
 
-def test_mark_buttons_do_not_belong_to_export_form(client, demo_deck):
+def test_enter_makes_the_copy_and_mark_buttons_carry_the_ticks(client, demo_deck):
+    """Mark buttons sit in the fix form (so the ticks travel with them, WCAG audit #2); the
+    form's first button, the one Enter presses, is a hidden "Create corrected copy"."""
     run_id, fid, rep = _marked_report(client, demo_deck)
-    buttons = re.findall(r"<button[^>]*>[^<]*</button>", rep)
-    for b in buttons:
-        if "Create corrected copy" in b:
-            assert " form=" not in b
-        else:
-            m = re.search(r' form="(mark-[^"]+)"', b)
-            assert m, b
-            assert f'<form id="{m.group(1)}" method="post"' in rep
-            assert f'aria-describedby="' in b
-    assert [b for b in buttons if " form=" not in b][0].endswith("Create corrected copy</button>")
-    assert f'aria-describedby="{fid}"' in rep
+    form = re.search(r'<form method="post" action="/runs/[^"]+/export">(.*?)</form>', rep, re.S).group(1)
+    buttons = re.findall(r"<button[^>]*>.*?</button>", form, re.S)
+    assert 'class="default-submit"' in buttons[0] and "formaction" not in buttons[0]
+    assert buttons[0].endswith("Create corrected copy</button>")
+    for b in buttons[1:-1]:
+        assert 'formaction="/runs/' in b
+    assert buttons[-1] == "<button>Create corrected copy</button>"
+    assert re.search(r'>Move back to the main list<span class="visually-hidden">: Slide \d', rep)
 
 
 def test_mark_ignores_grouped_and_model_moved_ids(client, tmp_path):
@@ -502,7 +502,7 @@ def _capture_export(monkeypatch):
 
 def test_marked_finding_has_no_fix_checkbox_in_report(client, demo_deck):
     run_id, fid, rep = _marked_report(client, demo_deck)
-    sec = rep[rep.index(f'aria-labelledby="{fid}"'):]
+    sec = rep[rep.index(f'<h3 id="{fid}"'):]
     sec = sec[:sec.index("</section>")]
     assert 'name="fix"' not in sec and "No automatic fix" not in sec
     assert "Move back to the main list" in sec
@@ -515,7 +515,7 @@ def test_export_drops_every_fix_of_marked_findings(client, demo_deck, monkeypatc
     all_fixes = _fixes_of(client, run_id)
     rep = client.get(f"/runs/{run_id}/report").text
     fid = _first_mark_target(rep)
-    sec = rep[rep.index(f'aria-labelledby="{fid}"'):]
+    sec = rep[rep.index(f'<h3 id="{fid}"'):]
     marked_fix = re.search(r'name="fix" value="(F\d:[^"]+)"', sec[:sec.index("</section>")])
     client.post(f"/runs/{run_id}/mark/{fid}", follow_redirects=False)
     client.post(f"/runs/{run_id}/export", data={"fix": all_fixes})
@@ -551,7 +551,7 @@ def test_export_drops_reshaping_f6_when_c4_marked(client, tmp_path, monkeypatch)
     rep = client.get(f"/runs/{run_id}/report").text
     fixes = _fixes_of(client, run_id)
     assert any(f.startswith("F6:") for f in fixes) and any(f.startswith("F2:") for f in fixes)
-    c4 = re.search(r'<button form="mark-(C4-[^"]+)"', rep).group(1)
+    c4 = re.search(r'formaction="/runs/[^/]+/mark/(C4-[^"]+)"', rep).group(1)
     client.post(f"/runs/{run_id}/mark/{c4}", follow_redirects=False)
     r = client.post(f"/runs/{run_id}/export", data={"fix": fixes})
     assert "No fixes were selected" in r.text and not got

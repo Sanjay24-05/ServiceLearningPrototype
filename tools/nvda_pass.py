@@ -58,7 +58,7 @@ with sync_playwright() as p:
     for i in range(4):
         m = mark(); pg.keyboard.press("Tab"); time.sleep(2.5); phase(f"5.{i+1} Tab on report", m)
     m = mark(); pg.keyboard.press("Space"); time.sleep(4); phase("5.5 Space opens the layout map", m)
-    m = mark(); pg.locator("form[action$='/export'] > button").focus(); time.sleep(2)
+    m = mark(); pg.locator("form[action$='/export'] > button:not(.default-submit)").focus(); time.sleep(2)
     phase("6. Focus moves to Create corrected copy", m)
     m = mark(); pg.keyboard.press("Enter"); pg.wait_for_url("**/result", timeout=180000); time.sleep(15)
     phase("7. Enter on button: progress page, then result page loads", m)

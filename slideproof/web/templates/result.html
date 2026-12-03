@@ -25,13 +25,13 @@ document.getElementById("top").focus();
 {% if rolled %}
 <h2>{{ t(lang, "rolled_h") }}</h2>
 <ul>
-{% for headline, reason in rolled %}<li>{{ t(lang, "rolled_item", headline=headline, reason=reason) }}</li>
+{% for headline, reason in rolled %}<li>{{ deck(lang, t(lang, "rolled_item", headline=headline, reason=reason)|string) }}</li>
 {% endfor %}</ul>
 {% endif %}
 {% if changes %}
 <h2>{{ t(lang, "changes_h") }}</h2>
 <ul>
-{% for c in changes %}<li>{{ c }}</li>
+{% for c in changes %}<li>{{ deck(lang, c) }}</li>
 {% endfor %}</ul>
 {% if compare %}
 <details><summary>{{ t(lang, "show_changed") }}</summary>

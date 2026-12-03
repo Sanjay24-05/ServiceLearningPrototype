@@ -93,3 +93,33 @@ p[role="status"] {
 }
 
 details img { border: 1px solid var(--border); }
+
+select {
+  min-height: 44px;
+  font: inherit;
+  padding: 0.3rem 0.6rem;
+}
+
+/* The first button of the fix form, so Enter in a checkbox makes the copy. Kept out of view and
+   out of the tab order; the visible "Create corrected copy" button does the same thing. */
+.default-submit {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* Read by screen readers, not shown: context that is part of a control's name, so it is spoken in
+   the page's language (NVDA reads aria-describedby text in its own interface language). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
