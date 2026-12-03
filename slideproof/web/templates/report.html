@@ -16,11 +16,11 @@
 <p>{{ t(lang, "no_fix") }}</p>
 {% endif %}
 {% if it.marked %}
-<button formaction="/runs/{{ run.id }}/unmark/{{ it.f.id }}" formmethod="post" aria-describedby="{{ it.f.id }}">{{ t(lang, "unmark_button") }}</button>
+<button formaction="/runs/{{ run.id }}/unmark/{{ it.f.id }}" formmethod="post">{{ t(lang, "unmark_button") }}<span class="visually-hidden">: {{ deck(lang, it.title) }}</span></button>
 {% elif it.markable %}
-<button formaction="/runs/{{ run.id }}/mark/{{ it.f.id }}" formmethod="post" aria-describedby="{{ it.f.id }}">{{ t(lang, "mark_button") }}</button>
+<button formaction="/runs/{{ run.id }}/mark/{{ it.f.id }}" formmethod="post">{{ t(lang, "mark_button") }}<span class="visually-hidden">: {{ deck(lang, it.title) }}</span></button>
 {% endif %}
-<details><summary aria-describedby="{{ it.f.id }}">{{ t(lang, "layout_of", n=it.f.slide_index) }}</summary>
+<details><summary>{{ t(lang, "layout_of", n=it.f.slide_index) }}<span class="visually-hidden">: {{ deck(lang, it.title) }}</span></summary>
 <ol>
 {% for line in it.layout %}<li>{{ deck(lang, line) }}</li>
 {% endfor %}</ol>

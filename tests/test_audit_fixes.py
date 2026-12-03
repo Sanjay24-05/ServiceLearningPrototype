@@ -85,7 +85,7 @@ def test_no_file_shows_the_error_on_the_start_page(client):
     assert r.status_code == 400
     html = r.text
     assert 'id="file-error"' in html and "Choose a PowerPoint file (.pptx) first." in html
-    assert re.search(r'<input id="file"[^>]*aria-invalid="true"[^>]*aria-describedby="file-error"', html)
+    assert re.search(r'<input id="file"[^>]*aria-invalid="true"', html)
     assert '<form method="post" action="/check"' in html
 
 
@@ -121,4 +121,25 @@ def test_marking_announces_the_move(client, demo_deck):
 def test_findings_are_not_landmarks_and_summaries_are_distinct(client, demo_deck):
     run_id, rep = _report(client, demo_deck)
     assert "<section aria-labelledby" not in rep
-    assert re.search(r'<summary aria-describedby="[^"]+">Layout of slide', rep)
+    names = re.findall(r'<summary>Layout of slide \d+<span class="visually-hidden">: (.*?)</span></summary>', rep)
+    assert names and len(set(names)) == len(names)   # every summary names its own finding
+
+
+# NVDA speaks aria-describedby text in its own interface language, not the page's (NVDA pass
+# 2026-12-03, eSpeak NG on a Kannada page). So context goes inside the control's own name instead.
+def test_no_descriptions_carry_translated_text(client, demo_deck):
+    run_id, rep = _report(client, demo_deck, "kn")
+    assert "aria-describedby" not in rep
+    fid = re.search(r'formaction="/runs/[^/]+/mark/([^"]+)"', rep).group(1)
+    button = re.search(rf'<button formaction="/runs/[^/]+/mark/{re.escape(fid)}"[^>]*>(.*?)</button>', rep, re.S).group(1)
+    assert button.startswith("ಉದ್ದೇಶಪೂರ್ವಕ ಎಂದು ಗುರುತಿಸಿ<span class=\"visually-hidden\">")
+    summary = re.search(r"<summary>(.*?)</summary>", rep, re.S).group(1)
+    assert '<span class="visually-hidden">' in summary
+
+
+def test_upload_error_is_part_of_the_field_label(client):
+    client.cookies.set("lang", "kn")
+    html = client.post("/check", files={"file": ("", b"")}).text
+    assert "aria-describedby" not in html
+    label = re.search(r'<label for="file">(.*?)</label>', html, re.S).group(1)
+    assert "ಮೊದಲು ಒಂದು PowerPoint ಫೈಲ್ (.pptx) ಆಯ್ಕೆಮಾಡಿ." in label

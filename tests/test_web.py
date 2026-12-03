@@ -285,8 +285,8 @@ def test_report_has_layout_details(client, demo_deck):
     run_id = upload(client, "demo.pptx", demo_deck[0].read_bytes())
     wait_done(client, run_id)
     rep = client.get(f"/runs/{run_id}/report").text
-    assert re.search(r'<summary aria-describedby="[^"]+">Layout of slide 4</summary>', rep)
-    assert re.search(r'<summary aria-describedby="[^"]+">Layout of slide 4</summary>\s*<ol>\s*<li>The title, in the top', rep)
+    assert re.search(r'<summary>Layout of slide 4<span class="visually-hidden">: Slide 4, [^<]*</span></summary>', rep)
+    assert re.search(r'<summary>Layout of slide 4<span class="visually-hidden">[^<]*</span></summary>\s*<ol>\s*<li>The title, in the top', rep)
 
 
 def _logo_run(client, tmp_path):
@@ -396,7 +396,7 @@ def test_mark_moves_finding_and_unmark_restores(client, demo_deck):
     wait_done(client, run_id)
     rep = client.get(f"/runs/{run_id}/report").text
     assert "probably intentional" not in rep
-    assert '>Mark as intentional</button>' in rep
+    assert '>Mark as intentional<span class="visually-hidden">' in rep
     fid = _first_mark_target(rep)
     r = client.post(f"/runs/{run_id}/mark/{fid}", follow_redirects=False)
     assert r.status_code == 303
@@ -463,13 +463,13 @@ def test_enter_makes_the_copy_and_mark_buttons_carry_the_ticks(client, demo_deck
     form's first button, the one Enter presses, is a hidden "Create corrected copy"."""
     run_id, fid, rep = _marked_report(client, demo_deck)
     form = re.search(r'<form method="post" action="/runs/[^"]+/export">(.*?)</form>', rep, re.S).group(1)
-    buttons = re.findall(r"<button[^>]*>[^<]*</button>", form)
+    buttons = re.findall(r"<button[^>]*>.*?</button>", form, re.S)
     assert 'class="default-submit"' in buttons[0] and "formaction" not in buttons[0]
     assert buttons[0].endswith("Create corrected copy</button>")
     for b in buttons[1:-1]:
-        assert 'formaction="/runs/' in b and 'aria-describedby="' in b
+        assert 'formaction="/runs/' in b
     assert buttons[-1] == "<button>Create corrected copy</button>"
-    assert f'aria-describedby="{fid}"' in rep
+    assert re.search(r'>Move back to the main list<span class="visually-hidden">: Slide \d', rep)
 
 
 def test_mark_ignores_grouped_and_model_moved_ids(client, tmp_path):
