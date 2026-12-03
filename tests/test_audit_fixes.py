@@ -111,10 +111,14 @@ def test_marking_announces_the_move(client, demo_deck):
     loc = r.headers["location"]
     assert "moved=intentional" in loc and loc.endswith(f"#{target}")
     page = client.get(loc.split("#")[0]).text
-    assert '<p role="status">Moved to Probably intentional.</p>' in page
+    # NVDA does not announce a status line that is already there when the page loads (English
+    # NVDA pass 2026-12-03), so the page starts with an empty status line and fills it in after
+    # focusing the finding.
+    assert '<p role="status" id="moved"></p>' in page
+    assert 'data-moved="Moved to Probably intentional."' in page
     r = client.post(f"/runs/{run_id}/unmark/{target}", data={"choices": "1"}, follow_redirects=False)
     page = client.get(r.headers["location"].split("#")[0]).text
-    assert '<p role="status">Moved back to the main list.</p>' in page
+    assert 'data-moved="Moved back to the main list."' in page
 
 
 # 7. Findings are not landmarks; layout summaries name their finding ----------------------------
@@ -154,3 +158,12 @@ def test_fix_labels_carry_the_page_language_on_regional_pages(client, demo_deck)
     client.cookies.set("lang", "en")
     rep_en = client.get(f"/runs/{run_id}/report").text
     assert all(not lab.startswith("<span") for lab in re.findall(r'<label for="fix-[^"]+">(.*?)</label>', rep_en, re.S))
+
+
+def test_english_upload_error_is_said_once(client):
+    """In English the alert announces the error; the label stays just the field's name."""
+    client.cookies.set("lang", "en")
+    html = client.post("/check", files={"file": ("", b"")}).text
+    label = re.search(r'<label for="file">(.*?)</label>', html, re.S).group(1)
+    assert label == "PowerPoint file (.pptx)"
+    assert '<p id="file-error" role="alert">Choose a PowerPoint file (.pptx) first.</p>' in html
