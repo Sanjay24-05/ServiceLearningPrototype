@@ -86,7 +86,7 @@ def test_no_file_shows_the_error_on_the_start_page(client):
     html = r.text
     assert 'id="file-error"' in html and "Choose a PowerPoint file (.pptx) first." in html
     assert re.search(r'<input id="file"[^>]*aria-invalid="true"', html)
-    assert '<form method="post" action="/check"' in html
+    assert re.search(r'<form[^>]*method="post" action="/check"', html)
 
 
 def test_file_input_is_only_invalid_after_a_failed_submit(client):
