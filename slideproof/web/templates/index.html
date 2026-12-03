@@ -10,7 +10,7 @@
 {% endfor %}</ul>
 {% endif %}
 <form method="post" action="/check" enctype="multipart/form-data">
-<label for="file">{{ t(lang, "file_label") }}{% if file_error %}<span class="visually-hidden">: {{ file_error }}</span>{% endif %}</label>
+<label for="file">{{ t(lang, "file_label") }}{% if file_error and lang != "en" %}<span class="visually-hidden">: {{ file_error }}</span>{% endif %}</label>
 {% if file_error %}<p id="file-error" role="alert">{{ file_error }}</p>
 {% endif %}<input id="file" name="file" type="file" accept=".pptx"{% if file_error %} aria-invalid="true"{% endif %}>
 <button>{{ t(lang, "check_button") }}</button>

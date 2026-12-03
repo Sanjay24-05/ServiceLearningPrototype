@@ -31,7 +31,7 @@
 {% block title %}{{ t(lang, "report_title", name=run.filename, v=v) }}{% endblock %}
 {% block content %}
 <h1 tabindex="-1" id="top">{{ deck(lang, t(lang, "report_h1", name=run.filename)|string) }}</h1>
-{% if moved %}<p role="status">{{ moved }}</p>{% endif %}
+<p role="status" id="moved"></p>
 <p>{{ t(lang, "summary", slides=rep.slides_checked, v=v, m=m, k=k, sv=rep.slides_with_visible, coverage=coverage) }}</p>
 {% if unchecked %}<p>{{ unchecked }}</p>{% endif %}
 {% if note %}<p>{{ note }}</p>{% endif %}
@@ -57,9 +57,12 @@
 <p>{{ t(lang, "apply_p") }}</p>
 <button>{{ t(lang, "create_copy") }}</button>
 </form>
-<script>
+<script{% if moved %} data-moved="{{ moved }}"{% endif %}>
 var t = null;
 try { t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
 (t || document.getElementById("top")).focus();
+// Announced only because it changes after load: say where a marked finding went.
+var moved = document.currentScript.getAttribute("data-moved");
+if (moved) { setTimeout(function () { document.getElementById("moved").textContent = moved; }, 1000); }
 </script>
 {% endblock %}
