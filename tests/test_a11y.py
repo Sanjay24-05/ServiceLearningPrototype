@@ -225,6 +225,6 @@ def test_regional_pages_have_no_serious_axe_violations(live_server, demo_deck, p
     page.wait_for_url("**/report", timeout=NAV_TIMEOUT)
     assert page.evaluate("document.documentElement.lang") == code
     assert_no_serious(page, f"report {code} ({scheme})")
-    page.locator("form[action$='/export'] > button").click()
+    page.locator("form[action$='/export'] > button:not(.default-submit)").click()
     page.wait_for_url("**/result", timeout=NAV_TIMEOUT)
     assert_no_serious(page, f"result {code} ({scheme})")

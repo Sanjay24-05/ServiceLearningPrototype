@@ -11,7 +11,8 @@
 {% endif %}
 <form method="post" action="/check" enctype="multipart/form-data">
 <label for="file">{{ t(lang, "file_label") }}</label>
-<input id="file" name="file" type="file" accept=".pptx">
+{% if file_error %}<p id="file-error" role="alert">{{ file_error }}</p>
+{% endif %}<input id="file" name="file" type="file" accept=".pptx"{% if file_error %} aria-invalid="true" aria-describedby="file-error"{% endif %}>
 <button>{{ t(lang, "check_button") }}</button>
 </form>
 <h2>{{ t(lang, "no_file") }}</h2>
@@ -25,4 +26,5 @@
 {% endfor %}</select>
 <button>{{ t(lang, "language_button") }}</button>
 </form>
-{% endblock %}
+{% if file_error %}<script>document.getElementById("file").focus();</script>
+{% endif %}{% endblock %}

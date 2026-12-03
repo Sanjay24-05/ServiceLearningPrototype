@@ -176,6 +176,9 @@ UI: dict = {
     "reason_page_count": "page count did not match slide count",
     "intent_unavailable": 'The "probably intentional" judgement is unavailable in this setup.',
     # error page
+    "error_h1": 'Something went wrong',
+    "moved_intentional": 'Moved to Probably intentional.',
+    "moved_main": 'Moved back to the main list.',
     "problem_title": "Problem – Slide Proof",
     # coverage
     "checks_run": lambda: [x[0].upper() + x[1:] for x in CHECKS_RUN],

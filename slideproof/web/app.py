@@ -22,7 +22,7 @@ from slideproof.describe.coverage import (cannot_check_sentence, checked_sentenc
                                           checks_run_items, not_checked_sentence, plural,
                                           unchecked_sentence)
 from slideproof.fixes import FIX_ORDER
-from slideproof.i18n import COOKIE, LANGS, REASON_KEYS, resolve_lang, t, t_html
+from slideproof.i18n import COOKIE, LANGS, REASON_KEYS, deck_html, resolve_lang, t, t_html
 from slideproof.verify import export_and_verify
 from slideproof.web import compare
 from slideproof.web.runs import Run, RunStore, startup_check
@@ -42,6 +42,7 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
     templates.env.filters["plural"] = plural
     templates.env.globals["t"] = t_html
     templates.env.globals["langs"] = LANGS
+    templates.env.globals["deck"] = deck_html
     app.mount("/static", StaticFiles(directory=str(HERE / "static")),
               name="static")
 
@@ -90,6 +91,9 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
             out.append({"f": f, "d": d, "title": title,
                         "layout": lang_module(lang).slide_map(deck.slides[f.slide_index - 1], deck),
                         "preticked": not intentional,
+                        "checked": (f.fix is not None and (
+                            f.fix.fix_id in run.choices if run.choices is not None
+                            else not intentional and f.fix.safety == "safe")),
                         "marked": user,
                         "markable": not intentional and "grouped" not in f.measurements})
         return out
@@ -136,28 +140,33 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
                     accuracy=intent.accuracy(),
                     cannot_check=cannot_check_sentence(lang))
 
+    def upload_error(request: Request, key: str):
+        lang = lang_of(request)
+        return page(request, "index.html", 400, problems=startup_check(lang),
+                    file_error=t(lang, key))
+
     @app.post("/check")
     async def check(request: Request):
         # An empty file field arrives as a plain string, not an upload, so
         # validate by hand instead of letting FastAPI answer with a 422.
         file = (await request.form()).get("file")
         if not hasattr(file, "read") or not (file.filename or "").strip():
-            return error(request, "err_choose_file")
+            return upload_error(request, "err_choose_file")
         name = Path((file.filename or "").replace("\\", "/")).name
         if not name.lower().endswith(".pptx"):
-            return error(request, "err_save_pptx")
+            return upload_error(request, "err_save_pptx")
         size, chunks = 0, []
         while chunk := await file.read(1024 * 1024):
             size += len(chunk)
             if size > MAX_BYTES:
-                return error(request, "err_too_large")
+                return upload_error(request, "err_too_large")
             chunks.append(chunk)
         run = store.create(name)
         path = run.dir / "original" / name
         try:
             path.write_bytes(b"".join(chunks))
         except OSError:
-            return error(request, "err_bad_name")
+            return upload_error(request, "err_bad_name")
 
         return _start_analysis(run, path)
 
@@ -201,7 +210,9 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
                          frozenset(tuple(run.marked)))
         lang = lang_of(request)
         coverage = coverage_text(lang)
-        return page(request, "report.html", run=run, rep=rep,
+        moved = request.query_params.get("moved")
+        moved = t(lang, f"moved_{moved}") if moved in ("intentional", "main") else None
+        return page(request, "report.html", run=run, rep=rep, moved=moved,
                     note=skipped_note(run.analysis, lang),
                     intent_note=t(lang, "intent_unavailable") if run.analysis.intent_note else None,
                     coverage=coverage,
@@ -234,7 +245,7 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
                         media_type="text/plain; charset=utf-8",
                         headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"})
 
-    def _mark(run_id: str, finding_id: str, request: Request, on: bool):
+    async def _mark(run_id: str, finding_id: str, request: Request, on: bool):
         run = find(run_id)
         if run is None:
             return error(request, EXPIRED, 404)
@@ -244,6 +255,10 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
             return RedirectResponse(f"/runs/{run.id}/progress", status_code=303)
         if finding_id not in {f.id for f in run.analysis.findings}:
             return error(request, "err_not_in_report", 404)
+        form = await request.form()
+        if form.get("choices"):  # the report's ticks came with the button: keep them
+            run.choices = set(form.getlist("fix"))
+        moved = "intentional" if on else "main"
         if on:
             an = run.analysis
             rep = prioritise(an.findings, len(an.deck.slides), intent.threshold(),
@@ -255,15 +270,15 @@ def create_app(runs_root: Path, extra_hosts: tuple[str, ...] = ()) -> FastAPI:
         else:
             run.marked.discard(finding_id)
         run.export, run.compare = None, []  # an earlier result no longer matches the report
-        return RedirectResponse(f"/runs/{run.id}/report#{finding_id}", status_code=303)
+        return RedirectResponse(f"/runs/{run.id}/report?moved={moved}#{finding_id}", status_code=303)
 
     @app.post("/runs/{run_id}/mark/{finding_id}")
-    def mark(request: Request, run_id: str, finding_id: str):
-        return _mark(run_id, finding_id, request, True)
+    async def mark(request: Request, run_id: str, finding_id: str):
+        return await _mark(run_id, finding_id, request, True)
 
     @app.post("/runs/{run_id}/unmark/{finding_id}")
-    def unmark(request: Request, run_id: str, finding_id: str):
-        return _mark(run_id, finding_id, request, False)
+    async def unmark(request: Request, run_id: str, finding_id: str):
+        return await _mark(run_id, finding_id, request, False)
 
     @app.post("/runs/{run_id}/export")
     async def export(request: Request, run_id: str,

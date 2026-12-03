@@ -34,6 +34,7 @@ class Run:
     job_active: bool = False
     compare: list[tuple[int, str]] = field(default_factory=list)
     marked: set[str] = field(default_factory=set)  # Finding.id values the user marked intentional
+    choices: set[str] | None = None  # fix ids the user had ticked when last marking; None: defaults
 
 
 class RunStore:
