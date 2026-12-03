@@ -24,9 +24,10 @@ _NUMBER_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six",
 
 
 def _checked_sentence() -> str:
+    """Short, because it is read before the first finding; the full list is on the About page."""
     n = len(CHECKS_RUN)
-    lead = f"This version checks {_NUMBER_WORDS.get(n, str(n))} thing{'' if n == 1 else 's'}: "
-    return (f"{lead}{_join(CHECKS_RUN, comma=True)}. "
+    return (f"This version checks {_NUMBER_WORDS.get(n, str(n))} kinds of problem; "
+            f"How Slide Proof works lists them. "
             f"{_join(x.capitalize() if i == 0 else x for i, x in enumerate(NOT_CHECKED_YET))} "
             f"{'is' if len(NOT_CHECKED_YET) == 1 else 'are'} not checked yet.")
 
@@ -52,8 +53,9 @@ def _summary(slides: int, v: int, m: int, k: int, sv: int, coverage: str) -> str
 
 
 def _result_counts(applied: int, resolved: int, new: int) -> str:
-    return (f"{_plural(applied, 'fix', 'fixes')} applied. {_plural(resolved, 'problem')} resolved. "
-            f"{_plural(new, 'new problem')} among the problems this version checks.")
+    found = ("No new problems found in the corrected copy." if new == 0
+             else f"{_plural(new, 'new problem')} found in the corrected copy.")
+    return f"{_plural(applied, 'fix', 'fixes')} applied. {_plural(resolved, 'problem')} resolved. {found}"
 
 
 UI: dict = {

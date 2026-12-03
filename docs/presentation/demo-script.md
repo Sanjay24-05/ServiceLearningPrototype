@@ -7,8 +7,6 @@
 | `slide_proof_talk.pptx` | The six slides; what to say is also in the notes |
 | `demo_deck.pptx` | Opened in PowerPoint for the opening (made in step 1) |
 | `school_logo_deck.pptx` | The AI part |
-| `backup-demo.webm` | Silent, captioned slideshow-style video of the live part, including the slide 3 chart fix (about 4 min). Captions: NVDA's logged words from a real run on 2026-12-01, without page-loading noise. Words: `backup-demo.txt` |
-| `backup-demo-ai.webm` | Only the AI part, for use if that section fails |
 | `before-after.png`, `demo-slide-3.png` | Pictures to show if something fails |
 
 ## Before you present
@@ -19,7 +17,7 @@
 3. **Warm up. Do not skip this.** Run "Try the demo presentation" and create its corrected copy, then check the logo deck. One cold first run took 48 seconds; warm ones took about 10.
 4. Turn on Do Not Disturb. Plug in. Check the sound reaches the room speakers.
 5. Start NVDA. Slow the voice down so listeners can follow (NVDA menu, Preferences, Settings, Speech).
-6. Open the talk deck, `tests/output/demo_deck.pptx` at slide 3, the start page, and `backup-demo.webm`, paused.
+6. Open the talk deck, `tests/output/demo_deck.pptx` at slide 3, and the start page. In a second browser tab, keep a finished report and result for the demo deck open (from the warm-up), and a third tab with the logo deck's report.
 7. **Rehearse the opening.** NVDA reading slide 3 in PowerPoint has not been tested for this script. If it doesn't read clearly, skip it and read the five bullets aloud yourself. Read the text only: NVDA can announce "covers…" or "behind…" when you select a whole shape, so press Escape and select shapes in rehearsal to hear what it says.
 8. **Rehearse the keys.** H, 2 and Tab from the start page were not tested with NVDA; the recording moved focus by script.
 
@@ -50,13 +48,13 @@ Say: "Slide Proof is for blind people who make their own slides. Today they'd as
 | Press Ctrl to stop it, then Tab | "Slide 4, "Our team": picture "Team photo" is stretched wider than its natural shape… Safe fix, check box, checked" |
 | Press H a few times | The next findings |
 | Press H until you hear "Slide 3, "Results"…", Tab to its fix checkbox, which announces: Move the picture "Bar chart of harvest results" so it no longer covers anything. Check the result. Check box, not checked, then press Space | The box is now checked |
-| Press 2 until you hear "Apply fixes", Tab once to "Create corrected copy", press Enter. About 10 seconds | "5 fixes applied. 5 problems resolved. 0 new problems among the problems this version checks." |
+| Press 2 until you hear "Apply fixes", Tab once to "Create corrected copy", press Enter. About 10 seconds | "5 fixes applied. 5 problems resolved. No new problems found in the corrected copy." |
 
 Say while it works: "It's fixing a copy and then checking that copy again. If a fix doesn't work, or causes a new visible problem for that object, it's undone. Any other new visible problem is counted in the result."
 
 Say: "It found ten problems and fixed five. On slide 3 the chart was covering the bullets, and the fix moved it below them."
 
-If it fails: play `backup-demo.webm`.
+If it fails: switch to the warm-up tab with the finished report and result, and walk through them with NVDA. If the tool itself is down, show `before-after.png` and `demo-slide-3.png` and describe the result.
 
 
 ### 5:30 Before and after (browser)
@@ -77,7 +75,7 @@ Say: "The same logo runs off all six slides. The model says all six are probably
 
 **Say this too:** "I made this deck to show how the model behaves. It isn't a test of its accuracy. That's the next slide."
 
-If it fails: play `backup-demo-ai.webm`.
+If it fails: switch to the tab with the logo deck's report from the warm-up and press 2 to "Probably intentional".
 
 ### 8:00 What we measured (talk slide 5)
 

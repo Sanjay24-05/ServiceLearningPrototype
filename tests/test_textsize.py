@@ -100,10 +100,10 @@ def test_copy_c3_c6(tiny_deck):
     d = describe(_finding(deck, "C3", "visible", "likely", {"edge": "bottom", "amount": 0.5}), deck)
     assert d.headline == 'text box "Milestones" has more text than fits in its box'
     assert d.full == ('Text box "Milestones", in the top left, has more text than fits: it runs past the '
-                      "bottom of its box by about half of the box's height, so it may spill onto "
+                      "bottom edge of its box by about half of the box's height, so it may spill onto "
                       "other content or be cut off. Confidence: likely.")
     d = describe(_finding(deck, "C3", "visible", "likely", {"edge": "right", "amount": 0.2}), deck)
-    assert "past the right of its box by about a fifth of the box's width," in d.full
+    assert "past the right edge of its box by about a fifth of the box's width," in d.full
 
     d = describe(_finding(deck, "C6", "visible", "definite", {"size": 10}), deck)
     assert d.headline == 'text box "Milestones" has small text'

@@ -24,12 +24,10 @@ def test_slide_map_offslide_and_skipped(tiny_deck):
     assert lines[2] == "1 other object that could not be read"
 
 
-def test_coverage_sentence_lists_eleven():
+def test_coverage_sentence_counts_eleven_and_points_to_the_list():
     s = checked_sentence()
-    assert s.startswith("This version checks eleven things: ")
-    assert "overlapping objects" in s and "empty or stray objects" in s
-    for item in ("text that overflows its box", "small text", "low-contrast text",
-                 "and content hidden behind other objects."):
-        assert item in s
+    assert s.startswith("This version checks eleven kinds of problem; How Slide Proof works lists them.")
+    from slideproof.describe.coverage import checks_run_items
+    assert len(checks_run_items()) == 11   # the full list stays on the About page
     assert s.endswith("Text inside charts and diagrams is not checked yet.")
     assert "11" not in s

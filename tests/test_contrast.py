@@ -156,11 +156,11 @@ def test_contrast_copy(tiny_deck):
                          {"ratio": 1.9, "need": 3}), deck)
     assert d.headline == 'text box "Milestones" has low contrast'
     assert d.full == ('Text box "Milestones", in the top left, has text that is too close in colour to its '
-                      "background (contrast 1.9:1, at least 3:1 is needed), so it will be hard to read, "
+                      "background (contrast 1.9 to 1; at least 3 to 1 is needed), so it will be hard to read, "
                       "especially on a projector. Confidence: definite.")
     d = describe(Finding("C7", 1, el.slide_id, (el.id,), "visible", "likely", 0.5,
                          {"ratio": 4.0, "need": 4.5}), deck)
-    assert "(contrast 4.0:1, at least 4.5:1 is needed)" in d.full and d.full.endswith("Confidence: likely.")
+    assert "(contrast 4.0 to 1; at least 4.5 to 1 is needed)" in d.full and d.full.endswith("Confidence: likely.")
     assert GROUPED["C7"] == ("{c} text boxes have low contrast",
                              "{c} text boxes on this slide have low contrast. Confidence: {conf}.")
 

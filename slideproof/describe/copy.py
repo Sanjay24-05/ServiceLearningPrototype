@@ -12,6 +12,14 @@ def cap(s: str) -> str:
     return s[:1].upper() + s[1:]
 
 
+def and_list(items) -> str:
+    """'a', 'a and b', 'a, b and c': easier to follow by ear than a chain of "and"s."""
+    items = list(items)
+    if len(items) <= 1:
+        return "".join(items)
+    return ", ".join(items[:-1]) + " and " + items[-1]
+
+
 @dataclass
 class Ctx:
     deck: object
@@ -59,7 +67,7 @@ def _c3(f, c: Ctx):
     by = (f"more than the box's whole {dim}" if amount >= 1
           else f"{portion_phrase(amount)} of the box's {dim}")
     return (f"{c.label} has more text than fits in its box",
-            f"{cap(c.label)}, {c.loc}, has more text than fits: it runs past the {edge} of its box "
+            f"{cap(c.label)}, {c.loc}, has more text than fits: it runs past the {edge} edge of its box "
             f"by {by}, so it may spill onto other content or be cut off. Confidence: likely.")
 
 
@@ -121,7 +129,7 @@ def _c7(f, c: Ctx):
     m = f.measurements
     return (f"{c.label} has low contrast",
             f"{cap(c.label)}, {c.loc}, has text that is too close in colour to its background "
-            f"(contrast {m['ratio']:.1f}:1, at least {m['need']:g}:1 is needed), so it will be hard to "
+            f"(contrast {m['ratio']:.1f} to 1; at least {m['need']:g} to 1 is needed), so it will be hard to "
             f"read, especially on a projector. Confidence: {f.confidence}.")
 
 
@@ -135,8 +143,9 @@ def _c8(f, c: Ctx):
         direction = "further right" if dx > 0 else "further left"
         share = abs(dx) / c.deck.slide_w
     amount = "slightly" if share < 0.03 else "noticeably" if share < 0.10 else "much"
-    return (f"the title sits {amount} {direction} than on the other {others} slides",
-            f"The title on this slide sits {amount} {direction} than on the other {others} slides, "
+    rest = "the other slide" if others == 1 else f"the other {others} slides"
+    return (f"the title sits {amount} {direction} than on {rest}",
+            f"The title on this slide sits {amount} {direction} than on {rest}, "
             f"so it will seem to jump when the slides change. Confidence: definite.")
 
 
@@ -178,7 +187,7 @@ GROUPED: dict[str, tuple[str, str]] = {
     "C9": ("{c} text boxes use a font used almost nowhere else",
            "{c} text boxes on this slide use a font that the rest of the presentation hardly uses, "
            "so they will look out of place. Confidence: definite."),
-    "C10": ("{c} empty or stray objects",
+    "C10": ("{c} empty or stray objects were left on the slide",
             "{c} empty or stray objects are on this slide. Confidence: definite."),
     "C11": ("{c} objects are hidden behind others",
             "{c} objects on this slide are hidden behind others. Confidence: {conf}."),
@@ -208,4 +217,4 @@ def intent_sentence(measurements: dict) -> str:
                if c in INTENT_REASONS]
     if not reasons:
         reasons = [INTENT_NO_REASON]
-    return f"Probably intentional ({pct}% sure): {' and '.join(reasons)}."
+    return f"Probably intentional ({pct}% sure): {and_list(reasons)}."
