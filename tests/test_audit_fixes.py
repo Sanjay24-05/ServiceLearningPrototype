@@ -143,3 +143,14 @@ def test_upload_error_is_part_of_the_field_label(client):
     assert "aria-describedby" not in html
     label = re.search(r'<label for="file">(.*?)</label>', html, re.S).group(1)
     assert "ಮೊದಲು ಒಂದು PowerPoint ಫೈಲ್ (.pptx) ಆಯ್ಕೆಮಾಡಿ." in label
+
+
+def test_fix_labels_carry_the_page_language_on_regional_pages(client, demo_deck):
+    """NVDA keeps a label's language when reading through the page only if the text sits in its own
+    lang span (NVDA test 2026-12-03, variant 5). English pages need no span."""
+    run_id, rep = _report(client, demo_deck, "kn")
+    labels = re.findall(r'<label for="fix-[^"]+">(.*?)</label>', rep, re.S)
+    assert labels and all(lab.startswith('<span lang="kn">') for lab in labels)
+    client.cookies.set("lang", "en")
+    rep_en = client.get(f"/runs/{run_id}/report").text
+    assert all(not lab.startswith("<span") for lab in re.findall(r'<label for="fix-[^"]+">(.*?)</label>', rep_en, re.S))

@@ -10,7 +10,7 @@
 {% if it.f.fix and not it.marked %}
 <fieldset><legend>{{ t(lang, "fix_legend") }}</legend>
 <input type="checkbox" name="fix" value="{{ it.f.fix.fix_id }}" id="fix-{{ it.f.id }}"{% if it.checked %} checked{% endif %}>
-<label for="fix-{{ it.f.id }}">{{ deck(lang, it.d.fix_label) }}</label>
+<label for="fix-{{ it.f.id }}">{% if lang != "en" %}<span lang="{{ lang }}">{{ deck(lang, it.d.fix_label) }}</span>{% else %}{{ deck(lang, it.d.fix_label) }}{% endif %}</label>
 </fieldset>
 {% elif not it.f.fix %}
 <p>{{ t(lang, "no_fix") }}</p>
