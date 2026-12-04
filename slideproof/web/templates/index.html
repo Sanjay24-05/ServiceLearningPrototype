@@ -9,17 +9,17 @@
 {% for p in problems %}<li>{{ p }}</li>
 {% endfor %}</ul>
 {% endif %}
-<form method="post" action="/check" enctype="multipart/form-data">
-<label for="file">{{ t(lang, "file_label") }}{% if file_error %}<span class="visually-hidden">: {{ file_error }}</span>{% endif %}</label>
+<form class="row" method="post" action="/check" enctype="multipart/form-data">
+<label for="file">{{ t(lang, "file_label") }}{% if file_error and lang != "en" %}<span class="visually-hidden">: {{ file_error }}</span>{% endif %}</label>
 {% if file_error %}<p id="file-error" role="alert">{{ file_error }}</p>
 {% endif %}<input id="file" name="file" type="file" accept=".pptx"{% if file_error %} aria-invalid="true"{% endif %}>
 <button>{{ t(lang, "check_button") }}</button>
 </form>
 <h2>{{ t(lang, "no_file") }}</h2>
-<form method="post" action="/demo">
+<form class="row" method="post" action="/demo">
 <button>{{ t(lang, "demo_button") }}</button>
 </form>
-<form method="get" action="/">
+<form class="row lang-row" method="get" action="/">
 <label for="lang">{{ t(lang, "language_label") }}</label>
 <select name="lang" id="lang">
 {% for code, name in langs.items() %}<option value="{{ code }}" lang="{{ code }}"{% if code == lang %} selected{% endif %}>{{ name }}</option>

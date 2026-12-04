@@ -168,7 +168,7 @@ def test_copy_c3_whole_box(tiny_deck):
     el = deck.slides[0].elements[0]
     d = describe(Finding("C3", 1, el.slide_id, (el.id,), "visible", "likely", 1.0,
                          {"edge": "bottom", "amount": 1.4}), deck)
-    assert ("runs past the bottom of its box by more than the box's whole height, so it may "
+    assert ("runs past the bottom edge of its box by more than the box's whole height, so it may "
             "spill onto other content or be cut off. Confidence: likely.") in d.full
     d = describe(Finding("C3", 1, el.slide_id, (el.id,), "visible", "likely", 1.0,
                          {"edge": "right", "amount": 1.0}), deck)

@@ -133,3 +133,36 @@ def test_intent_sentence_without_reasons_uses_fallback():
     from slideproof.describe.copy import intent_sentence
     assert intent_sentence({"intent_p": 0.9, "intent_reasons": []}) == (
         "Probably intentional (90% sure): it looks like the deliberate designs the model learned from.")
+
+
+# --- English wording pass (2026-12-03) ----------------------------------------------------------
+def test_and_list_reads_naturally():
+    from slideproof.describe.copy import and_list
+    assert and_list(["a"]) == "a"
+    assert and_list(["a", "b"]) == "a and b"
+    assert and_list(["a", "b", "c"]) == "a, b and c"
+
+
+def test_title_out_of_line_with_one_other_slide_is_singular():
+    from slideproof.describe.copy import _c8, Ctx
+    from slideproof.findings import Finding
+    from types import SimpleNamespace
+    deck = SimpleNamespace(slide_h=6858000, slide_w=12192000)
+    f = Finding("C8", 2, 1, ("x",), "visible", "definite", 0.5, {"dx": -50000, "dy": 0, "others": 1})
+    head, full = _c8(f, Ctx(deck, None, None, "the title", "in the top centre"))
+    assert head.endswith("than on the other slide") and "1 slides" not in full
+
+
+def test_result_counts_say_whether_anything_new_was_found():
+    from slideproof.i18n import t
+    assert t("en", "result_counts", applied=2, resolved=2, new=0).endswith(
+        "No new problems found in the corrected copy.")
+    assert t("en", "result_counts", applied=2, resolved=2, new=1).endswith(
+        "1 new problem found in the corrected copy.")
+
+
+def test_summary_points_to_the_full_list():
+    from slideproof.i18n import t
+    s = t("en", "checked_sentence")
+    assert s == ("This version checks eleven kinds of problem; How Slide Proof works lists them. "
+                 "Text inside charts and diagrams is not checked yet.")

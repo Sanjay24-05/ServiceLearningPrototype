@@ -123,3 +123,39 @@ select {
   white-space: nowrap;
   border: 0;
 }
+
+/* Start page: each form is one row of controls with even gaps; its label (and any error) sits on
+   its own line above. The language switch is set apart from the demo button above it. */
+form.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin: 0.75rem 0 1.25rem;
+}
+form.row > label, form.row > p { flex-basis: 100%; margin: 0; }
+form.lang-row {
+  margin-top: 2.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+/* The report's "moved" status is empty until something is moved: no empty coloured bar, but it
+   stays in the accessibility tree so the later message is announced. */
+p[role="status"]:empty {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+}
+
+/* Report cards: room between the fix box, the mark button and the layout disclosure. */
+fieldset {
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  padding: 0.4rem 0.9rem 0.6rem;
+  margin: 0.75rem 0;
+}
+section > button { margin: 0.25rem 0 0.75rem; }
+details { margin: 0.5rem 0; }
+details > summary { padding: 0.35rem 0; }

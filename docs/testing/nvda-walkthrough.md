@@ -27,7 +27,7 @@ Run the whole list once in Firefox and once in Chrome.
 | 4 | Press H three times | Hear the two slide 4 findings (stretched photo, then low-resolution logo), then the slide 2 finding | | | | |
 | 5 | Press Insert+F7, Headings | Outline matches the report: h1, "Visible problems (5)", five findings (slides 4, 4, 2, 3, 5), "Minor polish (2)", two findings (slides 5, 8), "Apply fixes" | | | | |
 | 6 | Tab to each fix checkbox | Label includes "Safe fix." and "checked" | | | | |
-| 7 | Activate "Create corrected copy" | Land on "Corrected copy created"; hear "4 fixes applied. 4 problems resolved. 0 new problems among the problems this version checks." | | | | |
+| 7 | Activate "Create corrected copy" | Land on "Corrected copy created"; hear "4 fixes applied. 4 problems resolved. No new problems found in the corrected copy." | | | | |
 | 8 | Navigate the "Changes made" list; activate the download link | List reads item by item; download starts | | | | |
 | 9 | Repeat 1-8 in the other browser | All pass | | | | |
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from slideproof.describe.copy import (COPY, FALLBACK, GROUPED, INTENT_GROUPED, Ctx,
+from slideproof.describe.copy import (COPY, FALLBACK, GROUPED, INTENT_GROUPED, Ctx, and_list,
                                     intent_sentence)
 from slideproof.describe.names import element_label
 from slideproof.describe.spatial import grid_location
@@ -52,9 +52,12 @@ def _fix_label(f: Finding, label: str | None, el=None) -> str | None:
         font = f.fix.params.get("font")
         return f"Change it to {font or 'the theme font'}. Check the result."
     if f.fix.kind == "F6":
-        shrink = f", and shrink it to {_pct(f)}%" if f.fix.params["scale"] < 1.0 else ""
-        again = ", and restore its natural shape" if f.fix.params.get("reshaped") else ""
-        return f"Move the {label} so it no longer covers anything{shrink}{again}. Check the result."
+        steps = [f"Move the {label} so it no longer covers anything"]
+        if f.fix.params["scale"] < 1.0:
+            steps.append(f"shrink it to {_pct(f)}%")
+        if f.fix.params.get("reshaped"):
+            steps.append("restore its natural shape")
+        return f"{and_list(steps)}. Check the result."
     if f.fix.kind == "F7":
         return f"Make the text smaller to fit (down to {_min_size(f, el)} point). Check the result."
     return None
@@ -82,9 +85,12 @@ def _change_log(f: Finding, label: str, el) -> str | None:
     if f.fix.kind == "F5":
         return f"Slide {n}: {label} now uses {f.fix.params.get('font') or 'the theme font'}."
     if f.fix.kind == "F6":
-        shrink = f" and shrunk to {_pct(f)}%" if f.fix.params["scale"] < 1.0 else ""
-        again = " and restored to its natural shape" if f.fix.params.get("reshaped") else ""
-        return f"Slide {n}: {label} moved so it no longer covers other content{shrink}{again}."
+        steps = [f"{label} moved so it no longer covers other content"]
+        if f.fix.params["scale"] < 1.0:
+            steps.append(f"shrunk to {_pct(f)}%")
+        if f.fix.params.get("reshaped"):
+            steps.append("restored to its natural shape")
+        return f"Slide {n}: {and_list(steps)}."
     if f.fix.kind == "F7":
         return (f"Slide {n}: text in {label} made smaller to fit its box "
                 f"(now {_min_size(f, el)} point).")

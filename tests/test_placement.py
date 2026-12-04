@@ -94,7 +94,7 @@ def test_f6_copy(monkeypatch, tmp_path, demo_deck):
     assert d.change_log.startswith("Slide 3: ") and d.change_log.endswith("no longer covers other content.")
     small = dataclasses.replace(f, fix=dataclasses.replace(f.fix, params={**f.fix.params, "scale": 0.8}))
     d = describe(small, a.deck)
-    assert d.fix_label.endswith("anything, and shrink it to 80%. Check the result.")
+    assert d.fix_label.endswith("anything and shrink it to 80%. Check the result.")
     assert d.change_log.endswith("content and shrunk to 80%.")
 
 
@@ -254,11 +254,15 @@ def test_f6_reshaped_flag_and_copy(tmp_path):
     f6 = _c2(d)
     assert f6.fix.params.get("reshaped") is True
     ds = describe(f6, d)
-    assert ds.fix_label.endswith("no longer covers anything"
-                                 + (f", and shrink it to {round(f6.fix.params['scale'] * 100)}%"
-                                    if f6.fix.params["scale"] < 1 else "")
-                                 + ", and restore its natural shape. Check the result.")
-    assert ds.change_log.endswith(" and restored to its natural shape.")
+    pct = round(f6.fix.params["scale"] * 100)
+    if f6.fix.params["scale"] < 1:
+        assert ds.fix_label.endswith(f"no longer covers anything, shrink it to {pct}% and restore its "
+                                     "natural shape. Check the result.")
+        assert ds.change_log.endswith(f", shrunk to {pct}% and restored to its natural shape.")
+    else:
+        assert ds.fix_label.endswith("no longer covers anything and restore its natural shape. "
+                                     "Check the result.")
+        assert ds.change_log.endswith(" and restored to its natural shape.")
 
 
 def test_f6_without_f2_is_not_reshaped(monkeypatch, tmp_path, demo_deck):

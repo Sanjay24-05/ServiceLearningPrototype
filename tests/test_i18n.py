@@ -31,7 +31,7 @@ def test_every_template_key_exists_in_english():
 def test_t_formats_and_calls():
     assert t("en", "report_h1", name="a.pptx") == "Report for a.pptx"
     assert t("en", "result_counts", applied=1, resolved=2, new=0) == (
-        "1 fix applied. 2 problems resolved. 0 new problems among the problems this version checks.")
+        "1 fix applied. 2 problems resolved. No new problems found in the corrected copy.")
 
 
 def test_choosing_a_language_sets_the_cookie_and_page_lang(client):

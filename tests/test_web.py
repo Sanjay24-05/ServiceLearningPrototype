@@ -40,7 +40,7 @@ def test_full_flow_demo_deck(client, demo_deck):
     assert r.status_code == 303
     wait_done(client, run_id)
     res = client.get(f"/runs/{run_id}/result").text
-    assert "6 fixes applied. 6 problems resolved. 0 new problems among the problems this version checks." in res
+    assert "6 fixes applied. 6 problems resolved. No new problems found in the corrected copy." in res
     d = client.get(f"/runs/{run_id}/download")
     assert d.status_code == 200
     assert ("filename*=utf-8''demo%20%28checked%29.pptx"
@@ -114,11 +114,8 @@ def test_report_states_what_is_checked(client, demo_deck):
     run_id = upload(client, "demo.pptx", demo_deck[0].read_bytes())
     wait_done(client, run_id)
     rep = client.get(f"/runs/{run_id}/report").text
-    assert ("This version checks eleven things: objects that stick out past the slide edge, "
-            "stretched pictures, overlapping objects, low-resolution pictures, titles out of line "
-            "with the rest, stray fonts, empty or stray objects, text that overflows its box, "
-            "small text, low-contrast text, and content hidden behind other objects. Text inside "
-            "charts and diagrams is not checked yet.") in rep
+    assert ("This version checks eleven kinds of problem; How Slide Proof works lists them. "
+            "Text inside charts and diagrams is not checked yet.") in rep
     assert rep.index("This version checks") < rep.index("<form")
 
 
